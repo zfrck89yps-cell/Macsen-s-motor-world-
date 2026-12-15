@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='9.0.0';
+  const version='10.0.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -39,10 +39,10 @@
   }
   function home(){
     app.innerHTML=floatingControls(true)+'<section class="homeMenu" aria-label="Games">'+
-      '<div class="menuLogo"><img src="./assets/motor-world-logo.svg" alt="Macsen’s Motor World"></div>'+
+      '<div class="menuLogo"><img src="./assets/motor-world-logo-v10.svg" alt="Macsen’s Motor World"></div>'+
       '<div class="cards">'+
-      '<button class="tile washTile" id="washTile" aria-label="Car Wash"><span class="art"><img alt="" src="./assets/menu-wash-v9.webp"></span>'+gameBadge('wash')+'</button>'+
-      '<button class="tile trackTile" id="trackTile" aria-label="Monster Track"><span class="art"><img alt="" src="./assets/menu-track-v9.webp"></span>'+gameBadge('track')+'</button></div></section>';
+      '<button class="tile washTile" id="washTile" aria-label="Car Wash"><span class="art"><img alt="" src="./assets/menu-wash-v10.webp"></span>'+gameBadge('wash')+'</button>'+
+      '<button class="tile trackTile" id="trackTile" aria-label="Monster Track"><span class="art"><img alt="" src="./assets/menu-track-v10.webp"></span>'+gameBadge('track')+'</button></div></section>';
     bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('wash')};id('trackTile').onclick=()=>{MotorAudio.play();go('courses')};
   }
   function courseMenu(){

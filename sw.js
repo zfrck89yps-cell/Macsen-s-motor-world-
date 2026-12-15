@@ -1,7 +1,7 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v9.0.0';
+const VERSION='motor-world-v10.0.0';
 const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./game.js',
-  './assets/motor-world-logo.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v9.webp','./assets/menu-track-v9.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
+  './assets/motor-world-logo-v10.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v10.webp','./assets/menu-track-v10.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   ...['preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',
   ...['flag','flame','bolt','rocket','trophy','gear'].map(n=>'decal-'+n),
