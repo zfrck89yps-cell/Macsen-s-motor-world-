@@ -24,12 +24,12 @@ function object(){
 const win=Object.assign(target(),{devicePixelRatio:1,PointerEvent:function(){}});
 class Scene{
   constructor(){
-    this.sys={game:{canvas:target()}};this.add=new Proxy({},{get:()=>()=>object()});
+    this.children={removeAll(){}};this.sys={game:{canvas:target()}};this.add=new Proxy({},{get:()=>()=>object()});
     this.load={isLoading(){return false}};this.queuedAssets=new Set();this.input={addPointer(){}};this.scale={width:1024,height:600,on(){}};
     const cam={zoom:1,setBackgroundColor(){return this},setViewport(){return this},setZoom(z){this.zoom=z;return this},
       centerOn(){return this},setRotation(){return this},getWorldPoint:(x,y)=>({x,y})};
     this.cameras={main:cam};this.events={once(){}};this.time={now:0};
-    this.textures={exists(){return true},remove(){},createCanvas(){return {context:context(),refresh(){}}},
+    this.textures={exists(){return true},remove(){},createCanvas(){const ctx=context();return {context:ctx,getContext(){return ctx},refresh(){}}},
       get(){return {getSourceImage(){return {width:96,height:480}},get(){return {source:{image:{}},cutX:0,cutY:0,cutWidth:945,cutHeight:600}}}}};
   }
 }
@@ -79,8 +79,12 @@ for(let theme=0;theme<6;theme++){
   let messages=[],progress=0;
   const track=new Track({type:3,color:1,course:theme,effect:'fire'},s=>messages.push(s),p=>progress=p);
   track.create();const tc=track.sys.game.canvas;
-  pointer(tc,'pointerdown',1,400,300);pointer(tc,'pointerup',1,400,250);
-  assert.ok(track.jumpTime>0,'swipe jumps');
+  track.update(16,16);assert.ok(track.distance>0,'truck starts moving without input');
+  track.reset();
+  pointer(tc,'pointerdown',1,400,100);pointer(tc,'pointerup',1,400,250);
+  assert.equal(track.jumpTime,0,'scene gestures do not drive or jump');
+  assert.ok(track.particles.length>0,'scene taps produce effects');
+  track.jump();assert.ok(track.jumpTime>0);
   track.roll();assert.ok(track.rollTime>0);
   track.accelerate();for(let f=0;f<30;f++)track.update(f*16.667,16.667);
   assert.ok(track.speed>330,'accelerator increases speed');
@@ -88,7 +92,7 @@ for(let theme=0;theme<6;theme++){
   track.brake();for(let f=0;f<90;f++)track.update(f*16.667,16.667);
   assert.ok(track.speed<5&&track.boostTime===0,'brake slows and cancels boost');
   track.releaseBrake();track.horn();
-  track.setEffect();assert.ok(track.particles.some(p=>p.effect==='fire'));
+  track.tapEffect(track.rig.x+500,100);assert.ok(track.particles.some(p=>p.effect));
   for(let f=0;f<10000&&!track.done;f++){track.time.now=f*16.667;track.update(f*16.667,16.667)}
   assert.ok(track.done&&messages.includes('Finished!')&&progress===100,'course finishes');
   track.reset();assert.equal(track.distance,0);assert.equal(track.done,false);
@@ -132,3 +136,13 @@ for(const id of ['coursesBtn','againBtn'])
 for(const key of ['accelerate','brake','jump','roll','boost','horn'])
   assert.ok(ui.includes("['"+key+"',"),'Missing driving control '+key);
 console.log('Track control markup passed');
+
+// A rendering failure must still leave a playable scene.
+const recovered=new Track({type:3,course:0},()=>{});
+recovered.createTrack=()=>{throw Error('simulated rendering failure')};
+recovered.create();assert.equal(recovered.recoveryMode,true);
+recovered.update(16,16);assert.ok(recovered.distance>0,'recovered truck moves');
+recovered.jump();assert.ok(recovered.jumpTime>0);
+const gameUI=fs.readFileSync(path.join(root,'game.js'),'utf8');
+assert.ok(!gameUI.includes('data-effect='),'no special effect selectors');
+console.log('Automatic driving, tap effects and rendering recovery passed');

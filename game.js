@@ -4,8 +4,8 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.2';
-  let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
+  const version='11.0.3';
+  let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
   const icon=(n)=>extraIcon(n)||(['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
@@ -73,30 +73,8 @@
     id('updateBtn').onclick=()=>MotorUpdates.check(id('version'),true);
 
   }
-  const effects=[['fire','Exhaust fire'],['nitro','Nitro'],['rainbow','Rainbow'],['stars','Stars'],['dust','Dust']];
-  function effectIcon(key){
-    const art={
-      fire:'<path d="M9 45Q12 27 32 9L29 25 50 15Q58 42 37 54Q18 60 9 45Z" fill="#f65b25"/><path d="M19 46Q20 32 41 25Q45 45 31 52Z" fill="#ffce38"/>',
-      nitro:'<path d="M8 45 24 19 25 31 46 8 40 31 57 24 43 49 23 56Z" fill="#42caff" stroke="#a5faff" stroke-width="3"/><path d="m20 46 15-18-4 13 12-6-15 16Z" fill="#fff"/>',
-      dust:'<path d="M13 43h30c12 0 15-15 5-20-2-12-20-15-26-4-11-2-18 13-9 21Z" fill="url(#G)"/><circle cx="13" cy="47" r="4" fill="#ae713e"/><circle cx="48" cy="46" r="3" fill="#d09553"/>',
-      rainbow:'<path d="M8 45a24 24 0 0 1 48 0" fill="none" stroke="#ef5156" stroke-width="8"/><path d="M15 45a17 17 0 0 1 34 0" fill="none" stroke="#ffb935" stroke-width="7"/><path d="M22 45a10 10 0 0 1 20 0" fill="none" stroke="#38bb86" stroke-width="7"/><path d="M5 47q0-9 9-9 7-6 13 3 5 0 5 7Z M35 48q0-7 7-8 9-8 14 1 6 0 6 7Z" fill="#e5f5ff" stroke="#91bed6" stroke-width="2"/>',
-      bubbles:'<circle cx="26" cy="34" r="18" fill="url(#G)"/><circle cx="48" cy="16" r="10" fill="url(#G)"/><circle cx="48" cy="47" r="7" fill="url(#G)"/><path d="M15 30q1-8 10-10 M44 12q3-3 6-2" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>',
-      stars:'<path d="m29 6 7 16 18 2-13 12 4 18-16-9-16 9 4-18L4 24l18-2Z" fill="url(#G)" stroke="#bc7b17" stroke-width="2"/><path d="m46 7 2 5 6 1-5 3 1 6-5-4-5 3 2-6-4-4 6-1Z" fill="#fff0a0"/>',
-      glow:'<circle cx="32" cy="32" r="23" fill="url(#G)"/><path d="m32 13 4 14 14 5-14 4-4 15-5-15-14-4 14-5Z" fill="#f1fcff"/><circle cx="32" cy="32" r="6" fill="#a3f7ff"/>'
-    };
-    const stops={fire:['#ffdb63','#f05225'],nitro:['#bdffff','#5265ec'],dust:['#f0c181','#a66332'],rainbow:['#fff','#9ad7ec'],bubbles:['#e9ffff','#55b9ed'],stars:['#fff2a1','#f4a618'],glow:['#b9fcff','#7864ed']}[key];
-    return '<svg class="effectArt" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="eg-'+key+'" x2=".8" y2="1"><stop stop-color="'+stops[0]+'"/><stop offset="1" stop-color="'+stops[1]+'"/></linearGradient></defs><g stroke-linejoin="round">'+art[key].replaceAll('url(#G)','url(#eg-'+key+')')+'</g></svg>';
-  }
   function options(state){
-    const el=id('options');if(!el)return;
-    if(page==='track'){
-      el.className='options trackOptions';
-      el.innerHTML='<div class="optionGroup effectGroup" aria-label="Special effects">'+effects.map(([key,label])=>'<button class="effectChoice" data-effect="'+key+'" aria-pressed="'+(state.effect===key)+'">'+effectIcon(key)+'<span>'+label+'</span></button>').join('')+'</div>';
-      el.querySelectorAll('[data-effect]').forEach(b=>b.onclick=()=>{
-        state.effect=b.dataset.effect;Motor.call('setEffect');MotorAudio.play('clean');options(state);
-      });
-      return;
-    }
+    const el=id('options');if(!el||page==='track')return;
     el.className='options';
     if(page==='wash'&&['sticker','wheels'].includes(state.tool)){
       const stickers=['flag','flame','bolt','rocket','trophy','gear'],styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
@@ -140,12 +118,11 @@
   }
   function play(){
     const state=page==='wash'?wash:track;
-    const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):
-      '<button class="tool boostBtn" id="boostBtn"><span class="boostSymbol">▶</span><span>Boost</span></button><button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button><button class="smallAction" id="coursesBtn">Courses</button>';
+    const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):'';
     if(page==='track'){
-      app.innerHTML=header()+'<section class="play trackPlay">'+driveRail()+
+      app.innerHTML=header()+'<section class="play trackPlay">'+
         '<div class="scene" id="scene"><div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div></div>'+
-        '<div class="trackFooter"><div class="options" id="options"></div><div class="trackActions"><button class="smallAction" id="coursesBtn">Courses</button><button class="smallAction" id="againBtn" aria-label="Race again">'+icon('replay')+'<span>Again</span></button></div></div></section>';
+        '<div class="trackFooter">'+driveRail()+'<div class="trackActions"><button class="smallAction" id="coursesBtn">Courses</button><button class="smallAction" id="againBtn" aria-label="Race again">'+icon('replay')+'<span>Again</span></button></div></div></section>';
     }else{
       app.innerHTML=header()+'<section class="play washPlay"><div class="scene" id="scene"><div class="sceneHint" id="hint">Tap or rub the vehicle</div></div><div class="options" id="options"></div><div class="dock">'+dock+
         '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';

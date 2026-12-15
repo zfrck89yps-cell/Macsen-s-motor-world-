@@ -275,3 +275,26 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   .trackActions .smallAction{padding:4px;font-size:10px}
   .trackActions svg{width:17px;height:17px}
 }
+
+/* Driving controls sit below the scene. Scene taps trigger effects. */
+.trackPlay{display:flex;flex-direction:column;grid-template-columns:none;grid-template-rows:none}
+.trackPlay .scene{flex:1;min-height:0;width:100%}
+.trackScreen .trackHeader{left:10px}
+.trackFooter{flex:none;width:100%;display:flex;align-items:stretch;gap:8px;padding:7px 10px max(9px,env(safe-area-inset-bottom));justify-content:stretch}
+.trackFooter .driveRail{
+  flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr;
+  gap:clamp(4px,1vw,12px);padding:0;background:none;border:0;box-shadow:none;
+}
+.trackFooter .driveButton{min-height:clamp(48px,9vh,90px);padding:4px 2px;touch-action:none}
+.trackFooter .driveButton svg{width:clamp(28px,5vw,62px);height:clamp(26px,5vh,58px)}
+.trackFooter .driveButton span{font-size:clamp(10px,1.6vw,20px)}
+.trackFooter .trackActions{flex-direction:column;justify-content:center}
+.trackFooter .trackActions .smallAction{min-height:26px;padding:3px 8px}
+.trackScreen .raceStatus{bottom:10px;left:10px}
+@media(max-width:600px){
+  .trackFooter{padding:5px 4px max(6px,env(safe-area-inset-bottom));gap:4px}
+  .trackFooter .driveRail{gap:3px}
+  .trackFooter .driveButton{border-radius:10px;min-height:45px}
+  .trackFooter .driveButton svg{width:27px;height:26px}
+  .trackFooter .trackActions .smallAction{font-size:9px;padding:2px 4px}
+}

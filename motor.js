@@ -422,9 +422,12 @@ const Motor = (() => {
   class Track extends Base{
     constructor(state,notify,report){super('track');this.state=state;this.notify=notify;this.report=report||(()=>{});this.speed=0;this.distance=0;this.activeTouches=new Map()}
     create(){
+      try{this.createTrack()}catch(error){this.recoverTrack(error)}
+    }
+    createTrack(){
       this.theme=MotorCourses.themes[this.state.course||0];this.course=MotorCourses.build(this.state.course||0);
       this.bgTiles=[-2,-1,0,1,2].map(()=>this.add.image(500,280,this.theme.bg).setDisplaySize(1444,840).setDepth(-10));
-      this.base();this.scenery=this.add.graphics().setDepth(-6);this.speedLines=this.add.graphics().setDepth(15);this.roadChunks=new Map();this.drawCourse();
+      this.base();this.scenery=this.add.graphics().setDepth(-6);this.speedLines=this.add.graphics().setDepth(15);this.roadChunks=new Map();this.simpleRoad=null;this.drawCourse();
       this.rig=this.add.container(0,0).setDepth(10);
       const i=this.state.course||0;
       this.car=this.add.container(0,0).setScale(TS);
@@ -432,35 +435,92 @@ const Motor = (() => {
       this.raceWheels=MotorCourses.racers[i];
       this.car.wheels=this.raceWheels.map((v,j)=>this.add.image(v.x,v.y,'racewheel-'+i+'-'+j).setDisplaySize(v.r*2,v.r*2));
       this.car.add([this.car.bodyImage,...this.car.wheels]);this.rig.add(this.car);
-      this.bindGestures({
-        down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,{x:p.cx,y:p.cy,used:false});this.touchPulse=.75},
-        move:p=>{
-          const q=this.activeTouches.get(p.id);if(!q||q.used)return;
-          const dx=p.cx-q.x,dy=p.cy-q.y;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
-          q.used=true;if(Math.abs(dy)>=Math.abs(dx)){dy<0?this.jump():this.roll()}else this.boost();
-        },end:p=>this.activeTouches.delete(p.id)
+      this.gesturesBound=true;this.bindGestures({
+        down:p=>{
+          MotorAudio.unlock();
+          const point=this.world(p);
+          this.tapEffect(point.x,point.y);
+        }
       });
       this.reset();
+    }
+    // Keep driving available if a device cannot create a canvas texture or a scene step fails.
+    recoverTrack(error){
+      console.error('Track rendering recovered',error);
+      if(this.recoveryMode)return;
+      this.recoveryMode=true;
+      if(!this.ready)this.base();
+      this.ready=false;this.children.removeAll(true);
+      this.theme=MotorCourses.themes[this.state.course||0];this.course=MotorCourses.build(this.state.course||0);
+      this.bgTiles=[-2,-1,0,1,2].map(()=>this.add.image(500,280,this.theme.bg).setDisplaySize(1444,840).setDepth(-10));
+      this.simpleRoad=this.add.graphics().setDepth(-3);
+      this.rig=this.add.container(0,0).setDepth(10);
+      this.car=this.add.container(0,0).setScale(TS);
+      const i=this.state.course||0;this.raceWheels=MotorCourses.racers[i];
+      this.car.bodyImage=this.add.image(0,0,'racer-'+i).setOrigin(0).setDisplaySize(630,400);
+      this.car.wheels=this.raceWheels.map((v,j)=>this.add.image(v.x,v.y,'racewheel-'+i+'-'+j).setDisplaySize(v.r*2,v.r*2));
+      this.car.add([this.car.bodyImage,...this.car.wheels]);this.rig.add(this.car);
+      this.tokens=[];this.fx=this.add.graphics().setDepth(50);this.speedLines=this.add.graphics().setDepth(15);
+      if(!this.gesturesBound){
+        this.gesturesBound=true;this.bindGestures({down:p=>{const q=this.world(p);this.tapEffect(q.x,q.y)}});
+      }
+      this.ready=true;this.reset();
     }
     fit(){
       const cam=this.cameras.main,w=this.scale.width,h=this.scale.height;
       cam.setViewport(0,0,w,h);cam.setZoom(Math.max(w/C,h/H));cam.centerOn(this.cameraX||500,280);
     }
     updateRoad(center){
-      const size=960,lo=Math.max(0,Math.floor((center-950)/size)),hi=Math.floor((center+950)/size);
-      for(const [n,c] of this.roadChunks){
-        if(n<lo||n>hi){c.image.destroy();this.textures.remove(c.key);this.roadChunks.delete(n)}
+      if(this.simpleRoad){this.drawSimpleRoad(center);return}
+      try{
+        const size=960,lo=Math.max(0,Math.floor((center-950)/size)),hi=Math.floor((center+950)/size);
+        for(const [n,c] of this.roadChunks){
+          if(n<lo||n>hi){c.image.destroy();this.textures.remove(c.key);this.roadChunks.delete(n)}
+        }
+        for(let n=lo;n<=hi;n++){
+          if(this.roadChunks.has(n))continue;
+          const key='road-chunk-'+n,tex=this.textures.createCanvas(key,size+4,720);
+          if(!tex)throw Error('Road texture unavailable');
+          TrackArt.render(tex.getContext(),this.course,this.state.course||0,n*size,size+4,{
+            road:this.textures.get('track-road-'+(this.state.course||0)).getSourceImage(),
+            earth:this.textures.get('track-earth-'+(this.state.course||0)).getSourceImage()
+          });
+          tex.refresh();
+          const image=this.add.image(n*size,0,key).setOrigin(0).setDepth(-3);
+          this.roadChunks.set(n,{key,image});
+        }
+      }catch(error){
+        console.warn('Detailed road unavailable, using illustrated fallback',error);
+        this.simpleRoad=this.add.graphics().setDepth(-3);
+        for(const c of this.roadChunks.values()){c.image.destroy();this.textures.remove(c.key)}
+        this.roadChunks.clear();this.drawSimpleRoad(center);
       }
-      for(let n=lo;n<=hi;n++){
-        if(this.roadChunks.has(n))continue;
-        const key='road-chunk-'+n,tex=this.textures.createCanvas(key,size+4,720);
-        TrackArt.render(tex.context,this.course,this.state.course||0,n*size,size+4,{
-          road:this.textures.get('track-road-'+(this.state.course||0)).getSourceImage(),
-          earth:this.textures.get('track-earth-'+(this.state.course||0)).getSourceImage()
-        });
-        tex.refresh();
-        const image=this.add.image(n*size,0,key).setOrigin(0).setDepth(-3);
-        this.roadChunks.set(n,{key,image});
+    }
+    drawSimpleRoad(center){
+      const g=this.simpleRoad,th=this.theme;g.clear();
+      for(const sec of this.course.sections){
+        if(sec.kind==='air')continue;
+        const pts=sec.points;
+        if(!pts.some(p=>Math.abs(p.x-center)<1100))continue;
+        const line=pts.map(p=>new Phaser.Geom.Point(p.x,p.y+12));
+        g.lineStyle(36,th.edge,1);g.strokePoints(line,false);
+        g.lineStyle(28,th.road,1);g.strokePoints(line,false);
+        g.lineStyle(3,th.light,1);g.strokePoints(pts.map(p=>new Phaser.Geom.Point(p.x,p.y+1)),false);
+      }
+    }
+    tapEffect(x,y){
+      if(this.done)return;
+      const nearTruck=Math.abs(x-this.rig.x)<190&&Math.abs(y-this.rig.y)<115;
+      if(nearTruck){
+        if(x>this.rig.x+65){this.horn();this.burst(x,y,'spark',24)}
+        else if(x<this.rig.x-55){this.tailEffect(45);MotorAudio.play('exhaust')}
+        else{MotorAudio.play('engine');this.burst(x,y,'spark',22)}
+      }else if(y>this.rig.y+65){
+        this.emitEffect(x,y,40,0,'dust');MotorAudio.play('crush');
+      }else{
+        const effects=['rainbow','stars','nitro','fire','bubbles'];
+        const effect=effects[(this.tapIndex||0)%effects.length];this.tapIndex=(this.tapIndex||0)+1;
+        this.emitEffect(x,y,50,0,effect);this.burst(x,y,'spark',24);MotorAudio.play('sticker');
       }
     }
     drawCourse(){
@@ -517,7 +577,7 @@ const Motor = (() => {
       }
     }
     reset(){
-      this.distance=0;this.speed=300;this.boostTime=0;this.accelerating=false;this.braking=false;this.touchPulse=0;this.jumpTime=0;this.rollTime=0;this.cameraX=undefined;this.cameraBank=0;
+      this.distance=0;this.speed=330;this.boostTime=0;this.accelerating=false;this.braking=false;this.goPulse=0;this.brakePulse=0;this.touchPulse=0;this.jumpTime=0;this.rollTime=0;this.cameraX=undefined;this.cameraBank=0;
       this.done=false;this.particles=[];this.trailTime=0;this.ambientTime=0;this.activeTouches.clear();this.score=0;this.lastReport=-1;
       for(const t of this.tokens){t.got=false;t.sprite.setVisible(true)}
       this.notify('Reach the finish!');this.report(0,0,this.tokens.length);this.pose(0);this.feedbackUntil=0;
@@ -531,9 +591,9 @@ const Motor = (() => {
     setEffect(){this.feedback('Effect changed');this.tailEffect(40)}
     feedback(msg){this.notify(msg);this.feedbackUntil=this.time.now+850}
     boost(){if(this.done||this.braking)return;this.boostTime=2.4;this.feedback('Boost!');this.tailEffect(35);MotorAudio.play('exhaust')}
-    accelerate(){if(!this.done)this.accelerating=true}
+    accelerate(){if(!this.done){this.accelerating=true;this.goPulse=.8;this.brakePulse=0;this.braking=false}}
     releaseAccelerator(){this.accelerating=false}
-    brake(){this.braking=true;this.boostTime=0;this.touchPulse=0}
+    brake(){this.braking=true;this.brakePulse=.8;this.goPulse=0;this.boostTime=0;this.touchPulse=0}
     releaseBrake(){this.braking=false}
     horn(){if(!this.done){MotorAudio.play('horn');this.burst(this.rig.x+100,this.rig.y-35,'spark',12)}}
 
@@ -547,8 +607,8 @@ const Motor = (() => {
       const a=this.rig.rotation||0,c=Math.cos(a),s=Math.sin(a);
       this.emitEffect(this.rig.x-165*c+20*s,this.rig.y-165*s-20*c,count,a);
     }
-    emitEffect(x,y,count=4,dir=0){
-      const effect=this.state.effect||'fire';
+    emitEffect(x,y,count=4,dir=0,override){
+      const effect=override||this.state.effect||'fire';
       const palettes={fire:[0xff5722,0xff9d1c,0xffdd42,0xfff4bd],nitro:[0x23c9ff,0x7664ff,0x8ffaff],dust:[0xa66c38,0xe0a663],rainbow:[0xff5263,0xffa731,0xffdf48,0x48d79b,0x4baaff,0xb66cff],bubbles:[0x8de5ff,0xc1b6ff],stars:[0xffda50,0xff86c8],glow:[0x53f3ff,0x9b83ff]};
       const colors=palettes[effect]||palettes.dust;
       for(let i=0;i<count;i++){
@@ -561,6 +621,7 @@ const Motor = (() => {
       if(this.particles.length>350)this.particles.splice(0,this.particles.length-350);
     }
     pose(dt){
+      if(this.recoveryMode){this.recoveryPose();return}
       const p=this.course.at(this.distance),w=this.raceWheels,r=(w[0].r+w[1].r)/2*TS;
       const a=p.angle,normal={x:Math.sin(a),y:-Math.cos(a)};
       const jump=this.jumpTime>0?Math.sin(Math.PI*(1-this.jumpTime/.85))*125:0;
@@ -583,14 +644,36 @@ const Motor = (() => {
       this.cameras.main.setRotation(this.cameraBank);
       this.updateRoad(center);
     }
+    recoveryPose(){
+      const p=this.course.at(this.distance),w=this.raceWheels,r=(w[0].r+w[1].r)/2*TS;
+      const jump=this.jumpTime>0?Math.sin(Math.PI*(1-this.jumpTime/.85))*125:0;
+      const roll=this.rollTime>0?-(1-this.rollTime/.85)*Math.PI*2:0;
+      const x=p.x+Math.sin(p.angle)*(r+jump),y=p.y-Math.cos(p.angle)*(r+jump);
+      this.rig.setPosition(x,y).setRotation(p.angle+roll);
+      this.car.setPosition(-(w[0].x+w[1].x)/2*TS,-(w[0].y+w[1].y)/2*TS);
+      this.car.wheels.forEach((v,i)=>v.setRotation(this.distance/(w[i].r*TS)));
+      const center=x+150;this.cameras.main.centerOn(center,280);this.cameras.main.rotation=0;
+      const parallax=center*.18,base=Math.floor(parallax/1440);
+      this.bgTiles.forEach((tile,i)=>{const n=base+i-2;tile.setPosition(center+(n+.5)*1440-parallax,280).setFlipX(Math.abs(n)%2===1)});
+      this.drawSimpleRoad(center);
+    }
     update(time,delta){
+      if(!this.ready||!this.rig)return;
+      try{this.updateTrack(time,delta)}catch(error){
+        if(!this.recoveryMode)this.recoverTrack(error);
+        else console.error('Track update failed',error);
+      }
+    }
+    updateTrack(time,delta){
+
       if(!this.ready||!this.rig)return;
       const dt=Math.min(delta,50)/1000;
       if(this.feedbackUntil&&time>this.feedbackUntil){this.feedbackUntil=0;this.notify('Reach the finish!')}
       if(!this.done){
         this.touchPulse=Math.max(0,this.touchPulse-dt);
+        this.goPulse=Math.max(0,this.goPulse-dt);this.brakePulse=Math.max(0,this.brakePulse-dt);
         const fast=this.boostTime>0;this.boostTime=Math.max(0,this.boostTime-dt);
-        const target=this.braking?0:fast?760:(this.accelerating||this.activeTouches.size||this.touchPulse>0)?510:330;
+        const target=(this.braking||this.brakePulse>0)?0:fast?760:(this.accelerating||this.goPulse>0)?510:330;
         this.speed+=(target-this.speed)*Math.min(1,dt*(this.braking?6:3));
 
         this.distance=Math.min(this.course.finish,this.distance+this.speed*dt);
@@ -615,7 +698,7 @@ const Motor = (() => {
         const pct=Math.floor(this.distance/this.course.finish*100);
         if(pct!==this.lastReport){this.lastReport=pct;this.report(pct,this.score,this.tokens.length)}
       }
-      this.sceneryUpdate(time);
+      if(!this.recoveryMode)this.sceneryUpdate(time);
       const lines=this.speedLines;lines.clear();
       if(!this.done&&(this.boostTime>0||this.speed>450)){
         const strength=this.boostTime>0?1:.35,t=time/1000;
