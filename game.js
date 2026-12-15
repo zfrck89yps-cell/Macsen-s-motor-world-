@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.6';
+  const version='11.0.7';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -57,20 +57,29 @@
     app.appendChild(overlay);id('closeSettings').onclick=()=>overlay.remove();
     id('offlineBtn').onclick=async()=>{
       const label=id('version'),button=id('offlineBtn');
+      button.disabled=true;label.textContent='Preparing download…';
+      let channel,timer;
+      const finish=message=>{clearTimeout(timer);if(channel)channel.port1.close();button.disabled=false;label.textContent=message};
+      const timeout=()=>{clearTimeout(timer);timer=setTimeout(()=>finish('Download timed out. Try again on Wi-Fi.'),45000)};
+      timeout();
       try{
         if(!('serviceWorker' in navigator))throw Error();
-        const reg=await navigator.serviceWorker.ready;if(!reg.active)throw Error();
-        button.disabled=true;label.textContent='Downloading…';
-        const channel=new MessageChannel();
+        await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+        const reg=await navigator.serviceWorker.ready;if(!reg.active||!button.disabled)return;
+        label.textContent='Downloading…';
+        channel=new MessageChannel();
         channel.port1.onmessage=e=>{
           const m=e.data;
-          if(m.done){button.disabled=false;label.textContent=m.failed?'Some files could not be downloaded. Try again.':'Games ready for offline use';channel.port1.close()}
-          else label.textContent='Downloading '+m.count+' / '+m.total;
+          if(m.done)finish(m.failed?'Some files could not be downloaded. Try again.':'Games ready for offline use');
+          else{timeout();label.textContent='Downloading '+m.count+' / '+m.total}
         };
         reg.active.postMessage('CACHE_ALL',[channel.port2]);
-      }catch(_){button.disabled=false;label.textContent='Open online to download games'}
+      }catch(_){finish('Open online to download games')}
     };
-    id('updateBtn').onclick=()=>MotorUpdates.check(id('version'),true);
+    id('updateBtn').onclick=async()=>{
+      const button=id('updateBtn'),label=id('version');button.disabled=true;
+      try{await MotorUpdates.check(label,true)}finally{button.disabled=false}
+    };
 
   }
   function options(state){
