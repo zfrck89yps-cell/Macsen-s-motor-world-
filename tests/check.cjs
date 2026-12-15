@@ -126,7 +126,7 @@ let cacheFiles;
 const swctx=vm.createContext({self:{addEventListener(){},registration:{scope:'http://localhost/'}}});
 vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8')+';globalThis.files=FILES',swctx);
 cacheFiles=swctx.files;
-for(const f of cacheFiles)assert.ok(fs.existsSync(path.join(root,f)), 'Missing cache file '+f);
+for(const f of cacheFiles)assert.ok(fs.existsSync(path.join(root,f.split('?')[0])), 'Missing cache file '+f);
 assert.ok(fs.existsSync(path.join(root,'sounds','steam.wav')));
 console.log('Six distinct truck assets, loop joins, and offline cache passed');
 

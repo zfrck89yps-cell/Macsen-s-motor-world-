@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.3';
+  const version='11.0.4';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -117,7 +117,7 @@
         '<button class="driveButton drive-'+key+'" id="'+key+'Btn" aria-label="'+label+'">'+driveIcon(key)+'<span>'+label+'</span></button>').join('')+'</aside>';
   }
   function play(){
-    const state=page==='wash'?wash:track;
+    const state=page==='wash'?wash:track,engine=page==='track'?CanvasTrack:Motor;
     const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):'';
     if(page==='track'){
       app.innerHTML=header()+'<section class="play trackPlay">'+
@@ -134,7 +134,7 @@
         const card=document.createElement('div');card.id='finishCard';card.className='finishCard';
         card.innerHTML='<strong>Finish!</strong><span>★ '+(track.score||0)+' stars</span><button id="raceAgain">Race again</button><button id="nextCourse">Next course</button>';
         id('scene').appendChild(card);
-        id('raceAgain').onclick=()=>{card.remove();Motor.call('reset')};
+        id('raceAgain').onclick=()=>{card.remove();engine.call('reset')};
         id('nextCourse').onclick=()=>{track.course=(track.course+1)%MotorCourses.themes.length;go('track')};
       }
     };
@@ -143,28 +143,28 @@
       if(id('raceFill'))id('raceFill').style.width=pct+'%';
       if(id('raceScore'))id('raceScore').textContent='★ '+score+' / '+total;
     };
-    Motor.mount(page,id('scene'),state,notify,report);
+    engine.mount(page,id('scene'),state,notify,report);
     if(page==='wash'){
       app.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
         state.tool=b.dataset.tool;app.querySelectorAll('[data-tool]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
         notify({sponge:'Rub the mud',brush:'Brush the mud',foam:'Add foam',water:'Spray water',sticker:'Pick a sticker and tap the car',wheels:'Choose wheels',paint:'Paint the panels',mud:'Add mud'}[state.tool]);
         MotorAudio.play();options(state);
       });
-      id('againBtn').onclick=()=>{Motor.call('reset');MotorAudio.play()};
+      id('againBtn').onclick=()=>{engine.call('reset');MotorAudio.play()};
     }else{
       function hold(button,start,stop){
-        const b=id(button),release=()=>{b.classList.remove('held');Motor.call(stop)};
-        b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('held');Motor.call(start)};
+        const b=id(button),release=()=>{b.classList.remove('held');engine.call(stop)};
+        b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('held');engine.call(start)};
         b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
-        b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();b.classList.add('held');Motor.call(start)}};
+        b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();b.classList.add('held');engine.call(start)}};
         b.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release()}};
         b.onblur=release;
       }
       hold('accelerateBtn','accelerate','releaseAccelerator');
       hold('brakeBtn','brake','releaseBrake');
-      for(const key of ['jump','roll','boost','horn'])id(key+'Btn').onclick=()=>Motor.call(key);
+      for(const key of ['jump','roll','boost','horn'])id(key+'Btn').onclick=()=>engine.call(key);
       id('coursesBtn').onclick=()=>go('courses');
-      id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();Motor.call('reset')};
+      id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();engine.call('reset')};
     }
   }
   let enginePromise=null,navigating=false;
@@ -185,13 +185,13 @@
   async function go(next){
     if(navigating)return;
     if(next==='home')window.dispatchEvent(new Event('motor-home'));
-    if(next==='wash'||next==='track'){
+    if(next==='wash'){
       navigating=true;
       const loading=document.createElement('div');loading.className='sceneLoading';loading.textContent='Loading game…';app.appendChild(loading);
       try{await ensureEngine()}catch(_){loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
       loading.remove();navigating=false;
     }
-    if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':next==='wash'?'washScreen':'';
+    CanvasTrack.destroy();if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':next==='wash'?'washScreen':'';
     const theme=document.querySelector('meta[name="theme-color"]');
     if(theme)theme.content=(next==='wash'||next==='track')?'#123d60':'#183b59';
     if(next==='home')home();else if(next==='courses')courseMenu();else play();

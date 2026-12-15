@@ -1,6 +1,6 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v11.0.3';
-const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./track-art.js','./game.js','./updates.js','./update.html',
+const VERSION='motor-world-v11.0.4';
+const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.4','./game.js','./updates.js','./update.html',
   './assets/motor-world-logo-v12.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v10.webp','./assets/menu-track-v10.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   ...['preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',
@@ -44,7 +44,7 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope))return;
   e.respondWith(caches.open(VERSION).then(async c=>{
-    const saved=await c.match(e.request,{ignoreSearch:true});if(saved)return saved;
+    const saved=await c.match(e.request);if(saved)return saved;
     try{const r=await fetch(e.request);if(r.ok){try{await c.put(e.request,r.clone())}catch(_){}}return r}
     catch(_){return e.request.mode==='navigate'?(await c.match('./index.html'))||Response.error():Response.error()}
   }));
