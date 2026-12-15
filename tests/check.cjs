@@ -29,14 +29,14 @@ class Scene{
     const cam={zoom:1,setBackgroundColor(){return this},setViewport(){return this},setZoom(z){this.zoom=z;return this},
       centerOn(){return this},setRotation(){return this},getWorldPoint:(x,y)=>({x,y})};
     this.cameras={main:cam};this.events={once(){}};this.time={now:0};
-    this.textures={exists(){return true},createCanvas(){return {context:context(),refresh(){}}},
+    this.textures={exists(){return true},remove(){},createCanvas(){return {context:context(),refresh(){}}},
       get(){return {getSourceImage(){return {width:96,height:480}},get(){return {source:{image:{}},cutX:0,cutY:0,cutWidth:945,cutHeight:600}}}}};
   }
 }
 const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const carSounds=[];
 const audio={playCar(n){carSounds.push(n)},play(){},layers(){},stop(){},unlock(){},warmWash(){}};
-const ctx=vm.createContext({Phaser,MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
+const ctx=vm.createContext({Phaser,TrackArt:require('../track-art.js'),MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
 vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
 const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
@@ -82,6 +82,12 @@ for(let theme=0;theme<6;theme++){
   pointer(tc,'pointerdown',1,400,300);pointer(tc,'pointerup',1,400,250);
   assert.ok(track.jumpTime>0,'swipe jumps');
   track.roll();assert.ok(track.rollTime>0);
+  track.accelerate();for(let f=0;f<30;f++)track.update(f*16.667,16.667);
+  assert.ok(track.speed>330,'accelerator increases speed');
+  track.releaseAccelerator();track.boost();assert.equal(track.boostTime,2.4);
+  track.brake();for(let f=0;f<90;f++)track.update(f*16.667,16.667);
+  assert.ok(track.speed<5&&track.boostTime===0,'brake slows and cancels boost');
+  track.releaseBrake();track.horn();
   track.setEffect();assert.ok(track.particles.some(p=>p.effect==='fire'));
   for(let f=0;f<10000&&!track.done;f++){track.time.now=f*16.667;track.update(f*16.667,16.667)}
   assert.ok(track.done&&messages.includes('Finished!')&&progress===100,'course finishes');
@@ -121,6 +127,8 @@ assert.ok(fs.existsSync(path.join(root,'sounds','steam.wav')));
 console.log('Six distinct truck assets, loop joins, and offline cache passed');
 
 const ui=fs.readFileSync(path.join(root,'game.js'),'utf8');
-for(const id of ['coursesBtn','boostBtn','jumpBtn','rollBtn','againBtn'])
+for(const id of ['coursesBtn','againBtn'])
   assert.ok(ui.includes('id="'+id+'"'), 'Missing control '+id);
+for(const key of ['accelerate','brake','jump','roll','boost','horn'])
+  assert.ok(ui.includes("['"+key+"',"),'Missing driving control '+key);
 console.log('Track control markup passed');

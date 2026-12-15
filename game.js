@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='10.0.2';
+  const version='11.0.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -133,12 +133,35 @@
       }
     }
   }
+  function driveIcon(key){
+    const shapes={
+      accelerate:'<path d="M21 51 28 13q1-5 6-5h13q5 0 4 5l-8 38q-1 4-5 4H25q-5 0-4-4Z" fill="url(#driveMetal)" stroke="#174e42" stroke-width="3"/><path d="m30 19 15 0m-18 9h15m-17 9h15m-17 9h15" stroke="#246b50" stroke-width="3" stroke-linecap="round"/><path d="M7 20h13m-16 9h12m-14 9h12" stroke="#e0ffb5" stroke-width="4" stroke-linecap="round"/>',
+      brake:'<path d="M14 18q18-8 36 0l-3 30q-15 8-30 0Z" fill="url(#driveMetal)" stroke="#762b2e" stroke-width="3"/><path d="M21 24h23m-24 8h24m-23 8h22" stroke="#8b3438" stroke-width="4" stroke-linecap="round"/><path d="M29 8h8v10h-8Z" fill="#d4e5eb" stroke="#762b2e" stroke-width="2"/>',
+      jump:'<path d="M4 51q24-1 40-18l15 18Z" fill="url(#driveMetal)" stroke="#8b4c1f" stroke-width="3"/><path d="M17 34 35 15l-1 10 14-3-1-15 10 17-19 13 2-10-16 12Z" fill="#fff4a5" stroke="#a65d18" stroke-width="2.5" stroke-linejoin="round"/>',
+      roll:'<path d="M13 40a22 22 0 1 1 31 10" fill="none" stroke="#7344a4" stroke-width="11" stroke-linecap="round"/><path d="M13 40a22 22 0 1 1 31 10" fill="none" stroke="url(#driveMetal)" stroke-width="7" stroke-linecap="round"/><path d="m35 41 18 6-13 12Z" fill="#d9b4ff" stroke="#7344a4" stroke-width="3" stroke-linejoin="round"/>',
+      boost:'<path d="M6 53q15-10 15-23l12 5q-1-15 16-28-4 15 4 22 13 17-7 27Z" fill="url(#driveMetal)" stroke="#a13d19" stroke-width="3"/><path d="M20 51q13-4 21-20 10 12-2 21Z" fill="#fff3ab"/>',
+      horn:'<path d="M8 25h16l22-13v39L24 39H8Z" fill="url(#driveMetal)" stroke="#805323" stroke-width="3" stroke-linejoin="round"/><ellipse cx="46" cy="31" rx="6" ry="20" fill="#ab7126" stroke="#805323" stroke-width="3"/><path d="M54 20q8 11 0 23M59 12q10 19 0 39" fill="none" stroke="#fff1a0" stroke-width="3" stroke-linecap="round"/>'
+    };
+    const colors={accelerate:['#d7ff83','#37c77c'],brake:['#ffb1a2','#ed454f'],jump:['#ffe582','#f69a29'],roll:['#edccff','#a36afa'],boost:['#fff17b','#ff6129'],horn:['#fff2a8','#e7a329']}[key];
+    return '<svg viewBox="0 0 68 64" aria-hidden="true"><defs><linearGradient id="driveMetal-'+key+'" x2=".2" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs>'+shapes[key].replaceAll('url(#driveMetal)','url(#driveMetal-'+key+')')+'</svg>';
+  }
+  function driveRail(){
+    return '<aside class="driveRail" aria-label="Driving controls">'+
+      [['accelerate','Go'],['brake','Brake'],['jump','Jump'],['roll','Roll'],['boost','Boost'],['horn','Horn']].map(([key,label])=>
+        '<button class="driveButton drive-'+key+'" id="'+key+'Btn" aria-label="'+label+'">'+driveIcon(key)+'<span>'+label+'</span></button>').join('')+'</aside>';
+  }
   function play(){
     const state=page==='wash'?wash:track;
     const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):
       '<button class="tool boostBtn" id="boostBtn"><span class="boostSymbol">▶</span><span>Boost</span></button><button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button><button class="smallAction" id="coursesBtn">Courses</button>';
-    app.innerHTML=header()+'<section class="play '+(page==='wash'?'washPlay':'')+'"><div class="scene" id="scene">'+(page==='wash'?'<div class="sceneHint" id="hint">Tap or rub the vehicle</div>':'')+''+(page==='track'?'<div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div>':'')+'</div><div class="options" id="options"></div><div class="dock">'+dock+
-      '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
+    if(page==='track'){
+      app.innerHTML=header()+'<section class="play trackPlay">'+driveRail()+
+        '<div class="scene" id="scene"><div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div></div>'+
+        '<div class="trackFooter"><div class="options" id="options"></div><div class="trackActions"><button class="smallAction" id="coursesBtn">Courses</button><button class="smallAction" id="againBtn" aria-label="Race again">'+icon('replay')+'<span>Again</span></button></div></div></section>';
+    }else{
+      app.innerHTML=header()+'<section class="play washPlay"><div class="scene" id="scene"><div class="sceneHint" id="hint">Tap or rub the vehicle</div></div><div class="options" id="options"></div><div class="dock">'+dock+
+        '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
+    }
     bindHeader();options(state);
     const notify=s=>{
       if(id('hint'))id('hint').textContent=s;
@@ -164,12 +187,18 @@
       });
       id('againBtn').onclick=()=>{Motor.call('reset');MotorAudio.play()};
     }else{
-      const boost=id('boostBtn');
-      boost.onpointerdown=e=>{e.preventDefault();boost.setPointerCapture(e.pointerId);Motor.call('holdBoost')};
-      boost.onpointerup=boost.onpointercancel=boost.onlostpointercapture=()=>Motor.call('releaseBoost');
-      boost.onclick=e=>{if(e.detail===0)Motor.call('boost')};
+      function hold(button,start,stop){
+        const b=id(button),release=()=>{b.classList.remove('held');Motor.call(stop)};
+        b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('held');Motor.call(start)};
+        b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
+        b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();b.classList.add('held');Motor.call(start)}};
+        b.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release()}};
+        b.onblur=release;
+      }
+      hold('accelerateBtn','accelerate','releaseAccelerator');
+      hold('brakeBtn','brake','releaseBrake');
+      for(const key of ['jump','roll','boost','horn'])id(key+'Btn').onclick=()=>Motor.call(key);
       id('coursesBtn').onclick=()=>go('courses');
-      id('jumpBtn').onclick=()=>Motor.call('jump');id('rollBtn').onclick=()=>Motor.call('roll');
       id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();Motor.call('reset')};
     }
   }

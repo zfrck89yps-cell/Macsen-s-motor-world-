@@ -21,7 +21,7 @@ const Motor = (() => {
         this.washKeys(this.state.type).forEach(img);
       }else{
         const i=this.state.course||0;
-        [MotorCourses.themes[i].bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','sticker-star'].forEach(img);
+        [MotorCourses.themes[i].bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','sticker-star','track-road-'+i,'track-earth-'+i].forEach(img);
       }
     }
     washKeys(t){return ['wash-body-'+t,'panel-v8-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1']}
@@ -423,8 +423,8 @@ const Motor = (() => {
     constructor(state,notify,report){super('track');this.state=state;this.notify=notify;this.report=report||(()=>{});this.speed=0;this.distance=0;this.activeTouches=new Map()}
     create(){
       this.theme=MotorCourses.themes[this.state.course||0];this.course=MotorCourses.build(this.state.course||0);
-      this.bgTiles=[-1,0,1].map(()=>this.add.image(500,280,this.theme.bg).setDisplaySize(1200,H).setDepth(-10));
-      this.base();this.scenery=this.add.graphics().setDepth(-6);this.drawCourse();
+      this.bgTiles=[-2,-1,0,1,2].map(()=>this.add.image(500,280,this.theme.bg).setDisplaySize(1444,840).setDepth(-10));
+      this.base();this.scenery=this.add.graphics().setDepth(-6);this.speedLines=this.add.graphics().setDepth(15);this.roadChunks=new Map();this.drawCourse();
       this.rig=this.add.container(0,0).setDepth(10);
       const i=this.state.course||0;
       this.car=this.add.container(0,0).setScale(TS);
@@ -433,7 +433,7 @@ const Motor = (() => {
       this.car.wheels=this.raceWheels.map((v,j)=>this.add.image(v.x,v.y,'racewheel-'+i+'-'+j).setDisplaySize(v.r*2,v.r*2));
       this.car.add([this.car.bodyImage,...this.car.wheels]);this.rig.add(this.car);
       this.bindGestures({
-        down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,{x:p.cx,y:p.cy,used:false});this.boost()},
+        down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,{x:p.cx,y:p.cy,used:false});this.touchPulse=.75},
         move:p=>{
           const q=this.activeTouches.get(p.id);if(!q||q.used)return;
           const dx=p.cx-q.x,dy=p.cy-q.y;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
@@ -442,56 +442,28 @@ const Motor = (() => {
       });
       this.reset();
     }
-    drawCourse(){
-      const th=this.theme;this.courseGraphics=[];
-      for(const sec of this.course.sections){
-        const g=this.add.graphics().setDepth(-2),xs=sec.points.map(p=>p.x);
-        this.courseGraphics.push({g,min:Math.min(...xs)-50,max:Math.max(...xs)+50});
-        if(sec.kind==='ground'){
-          const top=sec.points.map(p=>new Phaser.Geom.Point(p.x,p.y));
-          const first=sec.points[0],last=sec.points.at(-1);
-          const fill=this.add.graphics().setDepth(-5);
-          fill.fillStyle(th.road,.92);
-          fill.fillPoints([...top,new Phaser.Geom.Point(last.x,620),new Phaser.Geom.Point(first.x,620)],true);
-          this.courseGraphics.push({g:fill,min:first.x-50,max:last.x+50});
-          // Roadside chevrons indicate bends and changes in elevation.
-          for(let k=12;k<sec.points.length-4;k+=16){
-            const p=sec.points[k],q=sec.points[k+3],dir=q.y<p.y?-1:1;
-            g.fillStyle(th.edge,1);g.fillRoundedRect(p.x,p.y-45,5,45,2);
-            g.fillStyle(th.light,1);g.fillTriangle(p.x-8,p.y-45,p.x+21,p.y-39,p.x-8,p.y-27);
-            g.fillStyle(th.edge,.6);g.fillTriangle(p.x+2,p.y-40,p.x+11,p.y-37,p.x+2,p.y-32);
-            g.fillStyle(th.light,.55);g.fillRoundedRect(p.x,p.y+35,22,4,2);
-          }
-        }
-        if(sec.kind==='ground'||sec.kind==='loop'){
-          // One continuous ribbon follows the same centre line as the truck.
-          const pts=sec.points.map(p=>new Phaser.Geom.Point(p.x,p.y));
-          g.lineStyle(30,th.edge,1);g.strokePoints(pts,false);
-          g.lineStyle(22,th.road,1);g.strokePoints(pts,false);
-          g.lineStyle(3,th.light,1);
-          g.strokePoints(sec.points.map((p,k)=>{
-            const q=sec.points[Math.min(k+1,sec.points.length-1)],v=sec.points[Math.max(0,k-1)];
-            const a=Math.atan2(q.y-v.y,q.x-v.x);
-            return new Phaser.Geom.Point(p.x+Math.sin(a)*9,p.y-Math.cos(a)*9);
-          }),false);
-          if(sec.kind==='ground'){
-            // Raised road edges and alternating kerbs give the bends depth.
-            for(let k=3;k<sec.points.length-3;k+=5){
-              const p=sec.points[k],q=sec.points[k+2],a=Math.atan2(q.y-p.y,q.x-p.x);
-              const nx=-Math.sin(a),ny=Math.cos(a);
-              g.lineStyle(5,k%2?th.light:th.edge,1);
-              g.lineBetween(p.x+nx*11,p.y+ny*11,q.x+nx*11,q.y+ny*11);
-            }
-          }
-          if(sec.kind==='loop'){
-            g.lineStyle(2,th.light,.8);
-            for(let k=8;k<sec.points.length-5;k+=12){
-              const p=sec.points[k],q=sec.points[k+3],a=Math.atan2(q.y-p.y,q.x-p.x);
-              g.lineBetween(p.x-Math.sin(a)*7,p.y+Math.cos(a)*7,p.x+Math.sin(a)*7,p.y-Math.cos(a)*7);
-            }
-          }
-        }
+    fit(){
+      const cam=this.cameras.main,w=this.scale.width,h=this.scale.height;
+      cam.setViewport(0,0,w,h);cam.setZoom(Math.max(w/C,h/H));cam.centerOn(this.cameraX||500,280);
+    }
+    updateRoad(center){
+      const size=960,lo=Math.max(0,Math.floor((center-950)/size)),hi=Math.floor((center+950)/size);
+      for(const [n,c] of this.roadChunks){
+        if(n<lo||n>hi){c.image.destroy();this.textures.remove(c.key);this.roadChunks.delete(n)}
       }
+      for(let n=lo;n<=hi;n++){
+        if(this.roadChunks.has(n))continue;
+        const key='road-chunk-'+n,tex=this.textures.createCanvas(key,size+4,720);
+        TrackArt.render(tex.context,this.course,this.state.course||0,n*size,size+4,{
+          road:this.textures.get('track-road-'+(this.state.course||0)).getSourceImage(),
+          earth:this.textures.get('track-earth-'+(this.state.course||0)).getSourceImage()
+        });
+        tex.refresh();
+        const image=this.add.image(n*size,0,key).setOrigin(0).setDepth(-3);
+        this.roadChunks.set(n,{key,image});
+      }
+    }
+    drawCourse(){
       const g=this.add.graphics().setDepth(-1);
       const gate=(x,y,finish)=>{
         g.fillStyle(0x345c70,1);g.fillRoundedRect(x-7,y-123,14,124,6);g.fillRoundedRect(x+106,y-123,14,124,6);
@@ -545,7 +517,7 @@ const Motor = (() => {
       }
     }
     reset(){
-      this.distance=0;this.speed=300;this.boostTime=0;this.boostHeld=false;this.jumpTime=0;this.rollTime=0;
+      this.distance=0;this.speed=300;this.boostTime=0;this.accelerating=false;this.braking=false;this.touchPulse=0;this.jumpTime=0;this.rollTime=0;this.cameraX=undefined;this.cameraBank=0;
       this.done=false;this.particles=[];this.trailTime=0;this.ambientTime=0;this.activeTouches.clear();this.score=0;this.lastReport=-1;
       for(const t of this.tokens){t.got=false;t.sprite.setVisible(true)}
       this.notify('Reach the finish!');this.report(0,0,this.tokens.length);this.pose(0);this.feedbackUntil=0;
@@ -558,9 +530,13 @@ const Motor = (() => {
     setColor(){this.setVehicle()}
     setEffect(){this.feedback('Effect changed');this.tailEffect(40)}
     feedback(msg){this.notify(msg);this.feedbackUntil=this.time.now+850}
-    boost(){if(this.done)return;this.boostTime=1.5;this.feedback('Boost!');this.tailEffect(18)}
-    holdBoost(){if(!this.done){this.boostHeld=true;this.boost()}}
-    releaseBoost(){this.boostHeld=false}
+    boost(){if(this.done||this.braking)return;this.boostTime=2.4;this.feedback('Boost!');this.tailEffect(35);MotorAudio.play('exhaust')}
+    accelerate(){if(!this.done)this.accelerating=true}
+    releaseAccelerator(){this.accelerating=false}
+    brake(){this.braking=true;this.boostTime=0;this.touchPulse=0}
+    releaseBrake(){this.braking=false}
+    horn(){if(!this.done){MotorAudio.play('horn');this.burst(this.rig.x+100,this.rig.y-35,'spark',12)}}
+
     jump(){
       if(this.done||this.jumpTime>0)return;
       this.jumpTime=.85;this.boostTime=Math.max(this.boostTime,.65);this.feedback('Jump!');
@@ -593,24 +569,30 @@ const Motor = (() => {
       this.rig.setPosition(x,y).setRotation(a+roll);
       this.car.setPosition(-(w[0].x+w[1].x)/2*TS,-(w[0].y+w[1].y)/2*TS);
       this.car.wheels.forEach((v,i)=>v.setRotation(this.distance/(w[i].r*TS)));
-      const center=x+150;this.cameras.main.centerOn(center,280);
-      const parallax=center*.18,tileWidth=1200,base=Math.floor(parallax/tileWidth);
+      const ahead=this.course.at(Math.min(this.course.finish,this.distance+180));
+      const bend=Math.sin(ahead.angle-a),target=x+150+Math.max(-45,Math.min(45,bend*65));
+      this.cameraX=this.cameraX===undefined?target:this.cameraX+(target-this.cameraX)*Math.min(1,dt*4||1);
+      const center=this.cameraX;this.cameras.main.centerOn(center,280);
+      const parallax=center*.18,tileWidth=1440,base=Math.floor(parallax/tileWidth);
       this.bgTiles.forEach((tile,i)=>{
-        const n=base+i-1;
+        const n=base+i-2;
         tile.setPosition(center+(n+.5)*tileWidth-parallax,280).setFlipX(Math.abs(n)%2===1);
       });
-      // A slight camera bank gives the rising and falling turns more weight.
-      this.cameras.main.setRotation(Math.max(-.035,Math.min(.035,a*.025)));
-      for(const c of this.courseGraphics)c.g.setVisible(c.max>center-1100&&c.min<center+1100);
+      const bank=Math.max(-.085,Math.min(.085,-bend*.085));
+      this.cameraBank=(this.cameraBank||0)+(bank-(this.cameraBank||0))*Math.min(1,dt*3||1);
+      this.cameras.main.setRotation(this.cameraBank);
+      this.updateRoad(center);
     }
     update(time,delta){
       if(!this.ready||!this.rig)return;
       const dt=Math.min(delta,50)/1000;
       if(this.feedbackUntil&&time>this.feedbackUntil){this.feedbackUntil=0;this.notify('Reach the finish!')}
       if(!this.done){
-        if(this.activeTouches.size||this.boostHeld)this.boostTime=Math.max(this.boostTime,.35);
-        const fast=this.boostTime>0||this.boostHeld;this.boostTime=Math.max(0,this.boostTime-dt);
-        this.speed+=((fast?570:330)-this.speed)*Math.min(1,dt*4);
+        this.touchPulse=Math.max(0,this.touchPulse-dt);
+        const fast=this.boostTime>0;this.boostTime=Math.max(0,this.boostTime-dt);
+        const target=this.braking?0:fast?760:(this.accelerating||this.activeTouches.size||this.touchPulse>0)?510:330;
+        this.speed+=(target-this.speed)*Math.min(1,dt*(this.braking?6:3));
+
         this.distance=Math.min(this.course.finish,this.distance+this.speed*dt);
         const airborne=this.jumpTime>0;
         this.jumpTime=Math.max(0,this.jumpTime-dt);this.rollTime=Math.max(0,this.rollTime-dt);
@@ -627,13 +609,24 @@ const Motor = (() => {
         }
         this.trailTime+=dt;if(this.trailTime>.035){this.trailTime=0;this.tailEffect(fast?12:7)}
         if(this.distance>=this.course.finish){
-          this.done=true;this.boostHeld=false;this.activeTouches.clear();this.burst(this.rig.x,this.rig.y,'spark',90);
+          this.done=true;this.accelerating=false;this.braking=false;this.activeTouches.clear();this.burst(this.rig.x,this.rig.y,'spark',90);
           MotorAudio.play('clean');this.notify('Finished!');
         }
         const pct=Math.floor(this.distance/this.course.finish*100);
         if(pct!==this.lastReport){this.lastReport=pct;this.report(pct,this.score,this.tokens.length)}
       }
-      this.sceneryUpdate(time);MotorAudio.layers(this.done?0:this.speed/45,'');this.particlesUpdate(delta);
+      this.sceneryUpdate(time);
+      const lines=this.speedLines;lines.clear();
+      if(!this.done&&(this.boostTime>0||this.speed>450)){
+        const strength=this.boostTime>0?1:.35,t=time/1000;
+        for(let i=0;i<12;i++){
+          const phase=(t*(1.5+i%3*.3)+i*.173)%1;
+          const x=this.rig.x+300-phase*820,y=this.rig.y-170+(i*47%310);
+          lines.lineStyle(1.5+strength,0xfff0ad,(1-phase)*strength*.65);
+          lines.lineBetween(x,y,x-30-65*strength,y+4);
+        }
+      }
+      MotorAudio.layers(this.done?0:this.speed/45,'');this.particlesUpdate(delta);
     }
   }
   let game=null,observer=null,current=null;

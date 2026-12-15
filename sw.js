@@ -1,6 +1,6 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v10.0.2';
-const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./game.js',
+const VERSION='motor-world-v11.0.0';
+const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./track-art.js','./game.js',
   './assets/motor-world-logo-v11.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v10.webp','./assets/menu-track-v10.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   ...['preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',
@@ -9,7 +9,7 @@ const WASH=['wash-lift','brush-spin-0','brush-spin-1',
   ...Array.from({length:4},(_,t)=>['wash-body-'+t,'panel-v8-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1',
     ...Array.from({length:5},(_,k)=>'rim-detail-'+t+'-'+(k+1))]).flat()];
 const TRACK=['landscape','course-desert','course-snow','course-jungle','course-city','course-space','sticker-star',
-  ...Array.from({length:6},(_,i)=>['racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1']).flat()];
+  ...Array.from({length:6},(_,i)=>['track-road-'+i,'track-earth-'+i,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1']).flat()];
 const FILES=[...SHELL,'./motor.js','./vendor/phaser.min.js',...[...WASH,...TRACK].map(n=>'./assets/'+n+'.webp'),
   ...['wash-engine','wash-exhaust','wash-horn','wash-steam','wash-water','wash-brush','wash-sponge','wash-foam','engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush','steam'].map(n=>'./sounds/'+n+'.wav')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'}))))));
