@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['dryer','Dryer'],['cloth','Polish'],['paint','Paint'],['mud','Mud']];
-  const version='3.0.0';
+  const version='3.1.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:1};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);

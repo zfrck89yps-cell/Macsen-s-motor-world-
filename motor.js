@@ -13,7 +13,7 @@ const Motor = (() => {
     constructor(key){super(key);this.particles=[];this.activeTouches=new Map();this.ready=false}
     preload(){
       const dir='assets/';
-      for(const n of ['wash','landscape','soil',...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2)])this.load.image(n,dir+n+'.webp');
+      for(const n of ['wash','landscape','soil','mud-0','mud-1','mud-2','prop-crate','prop-barrel',...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2)])this.load.image(n,dir+n+'.webp');
       for(let t=0;t<4;t++)this.load.spritesheet('body'+t,dir+'body-'+t+'.webp',{frameWidth:945,frameHeight:600});
       for(const n of ['sponge','brush','foam','water','dryer','cloth','paint','mud'])this.load.image('tool-'+n,dir+'icon-'+n+'.webp');
     }
@@ -74,7 +74,7 @@ const Motor = (() => {
       this.paintMask=this.add.graphics().setVisible(false);
       this.updatePaintMask();
       this.paintG.setMask(this.paintMask.createGeometryMask());
-      this.dirtG=this.add.graphics().setDepth(5);this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
+      this.mudSprites=[];this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
       this.reset();this.base();
       this.input.on('pointerdown',p=>{MotorAudio.unlock();this.activeTouches.set(p.id,p);this.apply(p,true)});
       this.input.on('pointerup',p=>this.release(p));
@@ -90,22 +90,22 @@ const Motor = (() => {
       this.paintMask.clear().fillStyle(0xffffff).fillPoints(panel.map(([x,y])=>new Phaser.Geom.Point(WX+x*WS,WY+y*WS)),true);
     }
     reset(){
+      for(const sprite of this.mudSprites||[])sprite.destroy();this.mudSprites=[];
       this.dirt=SpriteMeta[this.state.type].spots.map(([x,y,r])=>({x,y,r,power:1,seed:Math.random()*10}));
       this.foam=[];this.finished=false;this.paintG.clear();this.drawDirt();this.notify('Tap or rub the vehicle');
     }
     setVehicle(){this.changeVehicle(this.car,this.state.type,this.state.color);this.updatePaintMask();this.reset()}
     setColor(){ /* Colour is applied by touching the body with Paint. */ }
     drawDirt(){
-      if(!this.dirtG)return;
-      const g=this.dirtG;g.clear();
-      for(const d of this.dirt){
-        if(d.power<.07)continue;
-        const x=WX+d.x*WS,y=WY+d.y*WS,r=d.r*(.4+.6*d.power)*WS,pts=[];
-        for(let i=0;i<14;i++){const a=i*Math.PI*2/14,rr=r*(.83+.19*Math.sin(i*2.6+d.seed));pts.push(new Phaser.Geom.Point(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.78))}
-        g.fillStyle(0x795435,.94);g.fillPoints(pts,true);
-        g.fillStyle(0xad8552,1);g.fillCircle(x-r*.28,y-r*.17,r*.2);
-        g.fillStyle(0x5b402c,.8);g.fillCircle(x+r*.3,y+r*.16,r*.12);
-      }
+      if(!this.mudSprites)return;
+      this.dirt.forEach((d,i)=>{
+        let sprite=this.mudSprites[i];
+        if(!sprite){sprite=this.add.image(0,0,'mud-'+(i%3)).setDepth(5);this.mudSprites[i]=sprite}
+        const r=d.r*(.4+.6*d.power)*WS*2.8;
+        sprite.setPosition(WX+d.x*WS,WY+d.y*WS).setDisplaySize(r,r*.82)
+          .setRotation(d.seed*.4).setAlpha(Math.min(1,d.power*3)).setVisible(d.power>=.07);
+      });
+      while(this.mudSprites.length>this.dirt.length)this.mudSprites.pop().destroy();
       const f=this.foamG;f.clear();
       for(const b of this.foam||[]){f.fillStyle(0xe6faff,.92);f.fillCircle(b.x,b.y,b.r);f.lineStyle(1.5,0x75c5dd,.9);f.strokeCircle(b.x,b.y,b.r);f.fillStyle(0xffffff,1);f.fillCircle(b.x-b.r*.3,b.y-b.r*.35,b.r*.25)}
     }
@@ -287,15 +287,7 @@ const Motor = (() => {
       }
     }
     makeProp(x,y,kind){
-      const g=this.add.graphics().setDepth(2);
-      if(kind==='crate'){
-        g.fillStyle(0xb57838,1);g.fillRoundedRect(x-19,y-20,38,40,3);
-        g.lineStyle(3,0x754824,1);g.strokeRect(x-19,y-20,38,40);
-        g.lineStyle(4,0xe5aa5b,1);g.lineBetween(x-15,y-16,x+15,y+16);g.lineBetween(x+15,y-16,x-15,y+16);
-      }else{
-        g.fillStyle(0x4a99bd,1);g.fillRoundedRect(x-15,y-22,30,44,7);
-        g.lineStyle(4,0x28617c,1);g.strokeRoundedRect(x-15,y-22,30,44,7);g.lineBetween(x-14,y-9,x+14,y-9);g.lineBetween(x-14,y+10,x+14,y+10);
-      }
+      const g=this.add.image(x,y,'prop-'+kind).setDisplaySize(43,46).setDepth(2);
       const body=this.matter.add.rectangle(x,y,36,40,{isStatic:true,isSensor:true,label:'crushable'});
       body.motorProp=true;
       const p={g,body,kind,dead:false};body.motorObject=p;return p;

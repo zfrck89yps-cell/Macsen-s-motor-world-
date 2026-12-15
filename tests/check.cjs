@@ -52,7 +52,7 @@ for(const b of [track.chassis,...track.wheels])assert.ok(Number.isFinite(b.posit
 const distance=Math.round(track.chassis.position.x);
 track.jump();track.roll();track.reset();
 const assets=fs.readdirSync(path.join(root,'assets'));
-for(const n of ['wash','landscape','soil','preview-wash','preview-track',...Array.from({length:4},(_,i)=>'body-'+i),...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),'icon-sponge','icon-brush','icon-foam','icon-water','icon-dryer','icon-cloth','icon-paint','icon-mud']){
+for(const n of ['wash','landscape','soil','mud-0','mud-1','mud-2','prop-crate','prop-barrel','preview-wash','preview-track',...Array.from({length:4},(_,i)=>'body-'+i),...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),'icon-sponge','icon-brush','icon-foam','icon-water','icon-dryer','icon-cloth','icon-paint','icon-mud']){
   assert.ok(assets.includes(n+'.webp'),n+' exists');
   const buf=fs.readFileSync(path.join(root,'assets',n+'.webp'));
   assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.toString('ascii',8,12),'WEBP');

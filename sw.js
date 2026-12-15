@@ -1,6 +1,6 @@
 /* Bump VERSION whenever any deployed file changes. */
-const VERSION='motor-world-v3.0.0';
-const ASSETS=['wash','landscape','soil','preview-wash','preview-track',
+const VERSION='motor-world-v3.1.0';
+const ASSETS=['wash','landscape','soil','preview-wash','preview-track','mud-0','mud-1','mud-2','prop-crate','prop-barrel',
   ...Array.from({length:4},(_,i)=>'body-'+i),
   ...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),
   ...['sponge','brush','foam','water','dryer','cloth','paint','mud'].map(n=>'icon-'+n)];
