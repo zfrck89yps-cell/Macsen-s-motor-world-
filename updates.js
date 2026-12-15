@@ -27,18 +27,20 @@ const MotorUpdates=(()=>{
       .catch(error=>{pending=null;throw error});
     return pending;
   }
+  const bounded=p=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Timed out')),20000);p.then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)})});
   async function check(label,manual=false){
     if(label)label.textContent='Checking for updates…';
     if(manual)requested=true;
     try{
-      const reg=await register();
+      const reg=await bounded(register());
       lastCheck=Date.now();
       if(reg.waiting)reg.waiting.postMessage('ACTIVATE_UPDATE');
-      await reg.update();
+      await bounded(reg.update());
       // An installed worker may activate before update() resolves.
       if(reloading)return;
       if(reg.waiting||reg.installing){
         if(label)label.textContent='Installing update…';
+        if(manual)setTimeout(()=>{if(!reloading&&label)label.textContent='Update still pending. Try again on Wi-Fi.'},30000);
       }else if(label)label.textContent='Up to date';
     }catch(_){
       if(label)label.textContent='Could not check. Connect to Wi-Fi and try again.';
