@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='5.0.1';
+  const version='6.0.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -45,8 +45,23 @@
   }
   function settings(){
     const overlay=document.createElement('div');overlay.className='overlay';
-    overlay.innerHTML='<div class="dialog settings" role="dialog" aria-label="Grown-up settings"><p>Grown-up settings</p><button class="smallAction" id="updateBtn">Check for updates</button><small id="version">Version '+version+'</small><button class="smallAction" id="closeSettings">Close</button></div>';
+    overlay.innerHTML='<div class="dialog settings" role="dialog" aria-label="Grown-up settings"><p>Grown-up settings</p><button class="smallAction" id="updateBtn">Check for updates</button><button class="smallAction" id="offlineBtn">Download games for offline use</button><small><a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> graphics by Twitter and contributors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Resized with sticker borders.</small><small id="version">Version '+version+'</small><button class="smallAction" id="closeSettings">Close</button></div>';
     app.appendChild(overlay);id('closeSettings').onclick=()=>overlay.remove();
+    id('offlineBtn').onclick=async()=>{
+      const label=id('version'),button=id('offlineBtn');
+      try{
+        if(!('serviceWorker' in navigator))throw Error();
+        const reg=await navigator.serviceWorker.ready;if(!reg.active)throw Error();
+        button.disabled=true;label.textContent='Downloading…';
+        const channel=new MessageChannel();
+        channel.port1.onmessage=e=>{
+          const m=e.data;
+          if(m.done){button.disabled=false;label.textContent=m.failed?'Some files could not be downloaded. Try again.':'Games ready for offline use';channel.port1.close()}
+          else label.textContent='Downloading '+m.count+' / '+m.total;
+        };
+        reg.active.postMessage('CACHE_ALL',[channel.port2]);
+      }catch(_){button.disabled=false;label.textContent='Open online to download games'}
+    };
     id('updateBtn').onclick=async()=>{
       const label=id('version');
       if(!('serviceWorker' in navigator)){label.textContent='Updates unavailable here';return}
@@ -88,9 +103,9 @@
     }
     el.className='options';
     if(page==='wash'&&['sticker','wheels'].includes(state.tool)){
-      const stickers=['flag','number','flame','stripe','wing','rally'],styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
+      const stickers=['flag','flame','bolt','rocket','trophy','gear'],styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
       el.innerHTML=state.tool==='sticker'?stickers.map(n=>'<button class="effectChoice" data-sticker="'+n+'" aria-pressed="'+((state.sticker||'flag')===n)+'"><img class="effectArt" src="./assets/decal-'+n+'.webp" alt=""><span>'+n+'</span></button>').join(''):
-        styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="./assets/'+(i?'tread-3-'+i:'wheel-3-0')+'.webp" alt=""><span>'+n+'</span></button>').join('');
+        styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="./assets/'+(i?'chrome-'+state.type+'-'+i:'wheel-'+state.type+'-0')+'.webp" alt=""><span>'+n+'</span></button>').join('');
       el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;MotorAudio.play('sticker');options(state)});
       el.querySelectorAll('[data-wheel]').forEach(b=>b.onclick=()=>{state.wheelStyle=+b.dataset.wheel;Motor.call('setWheels');options(state)});
       return;
@@ -150,11 +165,34 @@
       id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();Motor.call('reset')};
     }
   }
-  function go(next){
-    Motor.destroy();page=next;
+  let enginePromise=null,navigating=false;
+  function script(src){
+    return new Promise((resolve,reject)=>{
+      const el=document.createElement('script');el.src=src;el.onload=resolve;
+      el.onerror=()=>{el.remove();reject(Error('Could not load game engine'))};document.head.appendChild(el);
+    });
+  }
+  function ensureEngine(){
+    if(typeof Motor!=='undefined')return Promise.resolve();
+    if(!enginePromise)enginePromise=(async()=>{
+      if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
+      await script('./motor.js');
+    })().catch(e=>{enginePromise=null;throw e});
+    return enginePromise;
+  }
+  async function go(next){
+    if(navigating)return;
+    if(next==='wash'||next==='track'){
+      navigating=true;
+      const loading=document.createElement('div');loading.className='sceneLoading';loading.textContent='Loading game…';app.appendChild(loading);
+      try{await ensureEngine()}catch(_){loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
+      loading.remove();navigating=false;
+    }
+    if(typeof Motor!=='undefined')Motor.destroy();page=next;
     if(next==='home')home();else if(next==='courses')courseMenu();else play();
   }
   document.addEventListener('pointerdown',()=>MotorAudio.unlock(),{passive:true});
+  document.addEventListener('pointerup',()=>MotorAudio.unlock(),{passive:true});
   document.addEventListener('touchend',()=>MotorAudio.unlock(),{passive:true});
   document.addEventListener('click',()=>MotorAudio.unlock(),{passive:true});
   document.addEventListener('contextmenu',e=>e.preventDefault());

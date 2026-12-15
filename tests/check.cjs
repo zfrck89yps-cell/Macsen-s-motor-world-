@@ -9,7 +9,8 @@ function target(){
     getBoundingClientRect(){return {left:0,top:0,width:1024,height:600}},setPointerCapture(){}};
 }
 function context(){
-  return new Proxy({getImageData(){const data=new Uint8ClampedArray(945*600*4);data.fill(255);return {data}},
+  return new Proxy({getImageData(x,y,w,h){const data=new Uint8ClampedArray(w*h*4);data.fill(255);return {data}},
+    createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
     createRadialGradient(){return {addColorStop(){}}},createLinearGradient(){return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:(()=>{})}});
 }
 function canvas(){const ctx=context();return {getContext:()=>ctx}}
@@ -24,18 +25,18 @@ const win=Object.assign(target(),{devicePixelRatio:1,PointerEvent:function(){}})
 class Scene{
   constructor(){
     this.sys={game:{canvas:target()}};this.add=new Proxy({},{get:()=>()=>object()});
-    this.input={addPointer(){}};this.scale={width:1024,height:600,on(){}};
+    this.load={isLoading(){return false}};this.queuedAssets=new Set();this.input={addPointer(){}};this.scale={width:1024,height:600,on(){}};
     const cam={zoom:1,setBackgroundColor(){return this},setViewport(){return this},setZoom(z){this.zoom=z;return this},
       centerOn(){return this},setRotation(){return this},getWorldPoint:(x,y)=>({x,y})};
     this.cameras={main:cam};this.events={once(){}};this.time={now:0};
-    this.textures={createCanvas(){return {context:context(),refresh(){}}},
+    this.textures={exists(){return true},createCanvas(){return {context:context(),refresh(){}}},
       get(){return {getSourceImage(){return {width:96,height:480}},get(){return {source:{image:{}},cutX:0,cutY:0,cutWidth:945,cutHeight:600}}}}};
   }
 }
 const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const audio={play(){},layers(){},stop(){},unlock(){}};
 const ctx=vm.createContext({Phaser,MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
-vm.runInContext(fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
 const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
 const wash=new Wash({type:0,color:0,tool:'sponge',size:1},()=>{});wash.create();
@@ -45,8 +46,14 @@ assert.equal(wash.mudDirty,true);pointer(wc,'pointerup',1,700,330);
 wash.state.tool='paint';wash.paintAt(300,260);assert.equal(wash.paintDirty,true);
 wash.state.tool='sticker';wash.state.sticker='star';pointer(wc,'pointerdown',2,400,330);
 assert.equal(wash.decalTex.context!==undefined,true);pointer(wc,'pointerup',2,400,330);
-wash.state.wheelStyle=7;wash.setWheels();assert.equal(wash.state.wheelStyles[0],7);
-wash.nozzle(250,95);assert.ok(wash.nozzles[0].until>0);wash.apply({id:3,x:100,y:250},true);assert.ok(wash.brushes[0].speed>0);wash.spinBrush(wash.brushes[0],40);
+wash.state.wheelStyle=5;wash.setWheels();assert.equal(wash.state.wheelStyles[0],5);
+wash.nozzle(250,78);assert.ok(wash.nozzles[0].until>0);
+wash.brushes[0].speed=36;wash.spinBrush(wash.brushes[0],40);assert.ok(wash.brushes[0].phase>0);
+wash.reset();const initial=wash.mudAmount();wash.stampMud(300,260);const once=wash.mudAmount();
+wash.stampMud(300,260);assert.equal(wash.mudAmount(),once,'no instant repeated removal');
+for(let i=1;i<8;i++){wash.time.now=i*201;wash.stampMud(300,260)}
+assert.ok(wash.mudAmount()<once&&once<initial,'mud thins across repeated passes');
+wash.time.now=2000;wash.stampMud(300,260,true);assert.equal(wash.mudAmount(),initial,'mud can be restored');
 for(let theme=0;theme<6;theme++){
   const c=courses.build(theme);
   assert.ok(c.finish>10000&&c.finish<c.length);
@@ -67,9 +74,11 @@ for(let theme=0;theme<6;theme++){
 }
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 for(let t=0;t<4;t++){
-  for(const n of ['coat-'+t,'panels-'+t,...Array.from({length:7},(_,i)=>'rim-'+t+'-'+(i+1))])
+  for(const n of ['coat-'+t,'wash-body-'+t,'panel-mask-'+t,...Array.from({length:5},(_,i)=>'chrome-'+t+'-'+(i+1))])
     assert.ok(fs.existsSync(path.join(root,'assets',n+'.webp')),n);
 }
+for(const n of ['flag','flame','bolt','rocket','trophy','gear'])
+  assert.ok(fs.existsSync(path.join(root,'assets','decal-'+n+'.webp')),n);
 for(const n of ['engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush'])
   assert.ok(fs.existsSync(path.join(root,'sounds',n+'.wav')),n);
 assert.ok(sw.includes('courses.js'));

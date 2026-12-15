@@ -11,19 +11,21 @@ const Motor = (() => {
   class Base extends Phaser.Scene{
     constructor(key){super(key);this.particles=[];this.activeTouches=new Map();this.ready=false}
     preload(){
-      const dir='assets/',wash=this.sys.settings.key==='wash';
-      const images=[...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),
-        ...(wash?['wash-open','wash-brush-left','wash-brush-right',...Array.from({length:4},(_,i)=>'coat-'+i),
-          ...['flag','number','flame','stripe','wing','rally'].map(n=>'decal-'+n),
-          ...Array.from({length:4},(_,t)=>Array.from({length:5},(_,k)=>'tread-'+t+'-'+(k+1))).flat(),
-          ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)]:
-          ['landscape','course-desert','course-snow','course-jungle','course-city','course-space',...Array.from({length:6},(_,i)=>'racer-'+i),...Array.from({length:6},(_,i)=>['racewheel-'+i+'-0','racewheel-'+i+'-1']).flat(),'sticker-star'])];
-      for(const n of images)this.load.image(n.startsWith('icon-')?'tool-'+n.slice(5):n,dir+n+'.webp');
-      for(let t=0;t<4;t++){
-        this.load.spritesheet('body'+t,dir+'body-'+t+'.webp',{frameWidth:945,frameHeight:600});
-        if(wash)this.load.spritesheet('panels'+t,dir+'panels-'+t+'.webp',{frameWidth:945,frameHeight:600});
+      const img=n=>this.load.image(n,'assets/'+n+'.webp');
+      if(this.sys.settings.key==='wash'){
+        ['wash-lift',...['flag','flame','bolt','rocket','trophy','gear'].map(n=>'decal-'+n),
+          ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)].forEach(n=>{
+            this.load.image(n.startsWith('icon-')?'tool-'+n.slice(5):n,'assets/'+n+'.webp');
+          });
+        for(let i=0;i<2;i++)this.load.spritesheet('brush-spin-'+i,'assets/brush-spin-'+i+'.webp',{frameWidth:96,frameHeight:304});
+        this.washKeys(this.state.type).forEach(img);
+      }else{
+        const i=this.state.course||0;
+        [MotorCourses.themes[i].bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','sticker-star'].forEach(img);
       }
     }
+    washKeys(t){return ['wash-body-'+t,'panel-mask-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1']}
+    
     base(){
       this.input.addPointer(9);
       this.cameras.main.setBackgroundColor('#b8e9ef');
@@ -140,12 +142,12 @@ const Motor = (() => {
     }
     vehicle(type,color,x,y,scale=1){
       const c=this.add.container(x,y).setScale(scale);
-      const body=this.add.image(0,0,'body'+type,color).setOrigin(0).setDisplaySize(630,400);
+      const body=this.add.image(0,0,'wash-body-'+type).setOrigin(0).setDisplaySize(630,400);
       const wheels=SpriteMeta[type].wheels.map((v,i)=>this.add.image(v.x,v.y,'wheel-'+type+'-'+i).setDisplaySize(v.r*2.025,v.r*2.025));
       c.add([body,...wheels]);c.wheels=wheels;c.bodyImage=body;return c;
     }
     changeVehicle(c,type,color){
-      c.bodyImage.setTexture('body'+type,color);
+      c.bodyImage.setTexture('wash-body-'+type);
       c.bodyImage.setDisplaySize(630,400);
       c.wheels.forEach((w,i)=>{const v=SpriteMeta[type].wheels[i];w.setTexture('wheel-'+type+'-'+i);w.setPosition(v.x,v.y);w.setDisplaySize(v.r*2.025,v.r*2.025);w.setRotation(0)});
     }
@@ -153,15 +155,11 @@ const Motor = (() => {
   class Wash extends Base{
     constructor(state,notify){super('wash');this.state=state;this.notify=notify;this.cursors=new Map();this.elapsed=0;this.finished=false;this.stickers=[]}
     create(){
-      this.bg=this.add.image(500,280,'wash-open').setDisplaySize(C,H).setDepth(-3);
+      this.bg=this.add.image(500,280,'wash-lift').setDisplaySize(C,H).setDepth(-3);
       this.shadow=this.add.ellipse(500,516,705,20,0x163b50,.3);
-      this.brushes=[['left',75],['right',838]].map(([side,x])=>{
-        const key='spin-'+side,tex=this.textures.createCanvas(key,88,282);
-        const tile=this.add.image(x,100,key).setOrigin(0).setDepth(-1).setVisible(false);
-        const source=this.textures.get('wash-brush-'+side).getSourceImage();
-        return {x,tile,tex,source,speed:0,phase:0,frame:0};
-      });
-      this.nozzles=[250,415,585,750].map((x,i)=>({x,y:95,kind:i%2?'rain':'steam',until:0,next:0}));
+      this.brushes=[72,834].map((x,i)=>({x,tile:this.add.sprite(x,88,'brush-spin-'+i,0).setOrigin(0).setDepth(-1).setVisible(false),speed:0,phase:0}));
+      this.nozzles=[250,415,585,750].map((x,i)=>({x,y:78,kind:i%2?'rain':'steam',until:0,next:0}));
+      this.queuedAssets=new Set();this.switching=false;
       this.spray=[];this.pendingSound=new Map();
       this.car=this.vehicle(this.state.type,this.state.color,WX,WY,WS);
       this.paintTex=this.textures.createCanvas('wash-paint',945,600);
@@ -171,6 +169,9 @@ const Motor = (() => {
       this.stampCanvas=document.createElement('canvas');this.stampCanvas.width=945;this.stampCanvas.height=600;
       this.paintImage=this.add.image(WX,WY,'wash-paint').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(2);
       this.mudImage=this.add.image(WX,WY,'wash-mud').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(5);
+      this.panelCanvas=document.createElement('canvas');this.panelCanvas.width=945;this.panelCanvas.height=600;
+      this.coatCanvas=document.createElement('canvas');this.coatCanvas.width=945;this.coatCanvas.height=600;
+      this.maskCanvas=document.createElement('canvas');this.maskCanvas.width=189;this.maskCanvas.height=120;
       this.hitCanvas=document.createElement('canvas');this.hitCanvas.width=945;this.hitCanvas.height=600;
       this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
       this.reset();this.base();
@@ -190,39 +191,74 @@ const Motor = (() => {
     drawFrame(ctx,f){ctx.drawImage(f.image,f.x,f.y,f.w,f.h,0,0,945,600)}
     rebuildHit(){
       const ctx=this.hitCanvas.getContext('2d');ctx.clearRect(0,0,945,600);
-      this.drawFrame(ctx,this.source('body'+this.state.type,this.state.color));
+      this.drawFrame(ctx,this.source('wash-body-'+this.state.type));
       SpriteMeta[this.state.type].wheels.forEach((w,i)=>{
         const f=this.source('wheel-'+this.state.type+'-'+i),r=w.r*1.013;
         ctx.drawImage(f.image,f.x,f.y,f.w,f.h,(w.x-r)*1.5,(w.y-r)*1.5,r*3,r*3);
       });
       this.hitData=ctx.getImageData(0,0,945,600).data;
+      this.coatHit=this.coatCanvas.getContext('2d').getImageData(0,0,945,600).data;
     }
     hit(x,y){
       const px=Math.floor(x*1.5),py=Math.floor(y*1.5);
-      return px>=0&&px<945&&py>=0&&py<600&&this.hitData[(py*945+px)*4+3]>80;
+      return px>=0&&px<945&&py>=0&&py<600&&(this.hitData[(py*945+px)*4+3]>0||this.coatHit[(py*945+px)*4+3]>0);
     }
     reset(){
       for(const s of this.stickers)s.destroy();this.stickers=[];
       this.state.wheelStyles=[0,0];this.changeWheels();
       this.decalTex.context.clearRect(0,0,945,600);this.decalTex.refresh();
       this.paintTex.context.clearRect(0,0,945,600);
-      this.mudTex.context.clearRect(0,0,945,600);
-      this.drawFrame(this.mudTex.context,this.source('coat-'+this.state.type));
-      this.paintTex.refresh();this.mudTex.refresh();this.rebuildHit();
-      this.initialMud=this.mudAmount();this.lastMudCheck=0;this.progress=0;this.finished=false;this.foam=[];
+      this.rebuildPanel();
+      const coat=this.coatCanvas.getContext('2d');coat.clearRect(0,0,945,600);
+      this.drawFrame(coat,this.source('coat-'+this.state.type));
+      const small=this.maskCanvas.getContext('2d');small.clearRect(0,0,189,120);
+      small.drawImage(this.coatCanvas,0,0,189,120);
+      const sampled=small.getImageData(0,0,189,120).data;
+      this.levels=new Uint8Array(189*120);this.levels.fill(8);
+      this.weights=new Uint8Array(189*120);this.lastHits=new Float32Array(189*120);this.lastHits.fill(-1000);
+      this.remaining=0;
+      for(let i=0;i<this.weights.length;i++){this.weights[i]=sampled[i*4+3];this.remaining+=this.weights[i]*8}
+      this.initialMud=this.remaining;this.maskData=small.createImageData(189,120);
+      for(let i=0;i<this.weights.length;i++){const j=i*4;this.maskData.data[j]=255;this.maskData.data[j+1]=255;this.maskData.data[j+2]=255}
+      this.renderMud();this.paintTex.refresh();this.rebuildHit();
+      this.lastMudCheck=0;this.lastMudRender=-1000;this.progress=0;this.finished=false;this.foam=[];
       this.notify('Rub the mud away');
     }
-    setVehicle(){this.changeVehicle(this.car,this.state.type,this.state.color);this.reset()}
-    setColor(){}
+    loadWashAssets(keys,done){
+      const missing=keys.filter(k=>!this.textures.exists(k)&&!this.queuedAssets.has(k));
+      for(const k of missing){this.queuedAssets.add(k);this.load.image(k,'assets/'+k+'.webp')}
+      if(!missing.length&&!this.load.isLoading()){done();return}
+      this.load.once('complete',()=>{this.queuedAssets.clear();done()});
+      if(!this.load.isLoading())this.load.start();
+    }
+    setVehicle(){
+      const t=this.state.type;this.switching=true;
+      this.loadWashAssets(this.washKeys(t),()=>{
+        if(this.state.type!==t)return;
+        this.changeVehicle(this.car,t,0);this.reset();this.switching=false;
+      });
+    }
+    rebuildPanel(){
+      const ctx=this.panelCanvas.getContext('2d'),f=this.source('panel-mask-'+this.state.type);
+      ctx.clearRect(0,0,945,600);this.drawFrame(ctx,f);
+      ctx.globalCompositeOperation='multiply';ctx.fillStyle=Art.colors[this.state.color];ctx.fillRect(0,0,945,600);
+      ctx.globalCompositeOperation='destination-in';this.drawFrame(ctx,f);
+      ctx.globalCompositeOperation='source-over';
+    }
+    setColor(){if(!this.switching)this.rebuildPanel()}
     changeWheels(){
       if(!this.car)return;
       this.car.wheels.forEach((w,i)=>{
         const style=this.state.wheelStyles?.[i]||0,v=SpriteMeta[this.state.type].wheels[i];
-        w.setTexture(style?'tread-'+this.state.type+'-'+style:'wheel-'+this.state.type+'-'+i);
+        w.setTexture(style?'chrome-'+this.state.type+'-'+style:'wheel-'+this.state.type+'-'+i);
         w.setDisplaySize(v.r*2.025,v.r*2.025);
       });
     }
-    setWheels(){this.state.wheelStyles=[this.state.wheelStyle||0,this.state.wheelStyle||0];this.changeWheels();MotorAudio.play('wheel')}
+    setWheels(){
+      const t=this.state.type,k=this.state.wheelStyle||0;
+      const apply=()=>{if(this.state.type!==t||(this.state.wheelStyle||0)!==k||this.switching)return;this.state.wheelStyles=[k,k];this.changeWheels();MotorAudio.play('wheel')};
+      if(k)this.loadWashAssets(['chrome-'+t+'-'+k],apply);else apply();
+    }
     decalAt(x,y){
       const ctx=this.stampCanvas.getContext('2d'),out=this.decalTex.context;
       const px=x*1.5,py=y*1.5;
@@ -230,7 +266,7 @@ const Motor = (() => {
       const f=this.source('decal-'+(this.state.sticker||'flag'));
       const size=82;ctx.drawImage(f.image,f.x,f.y,f.w,f.h,px-size/2,py-size/2,size,size);
       ctx.globalCompositeOperation='destination-in';
-      this.drawFrame(ctx,this.source('panels'+this.state.type,this.state.color));
+      ctx.drawImage(this.panelCanvas,0,0);
       ctx.globalCompositeOperation='source-over';
       // Keep the tyres clear even where the body image overlaps a wheel arch.
       ctx.globalCompositeOperation='destination-out';
@@ -240,24 +276,10 @@ const Motor = (() => {
       ctx.globalCompositeOperation='source-over';out.drawImage(this.stampCanvas,0,0);this.decalTex.refresh();
     }
     spinBrush(b,delta){
-      b.phase=(b.phase+b.speed*delta/1000)%(Math.PI*2);b.speed*=Math.pow(.97,delta/16.67);
-      b.tile.setVisible(b.speed>2);if(b.speed<=2)return;
-      b.frame+=delta;if(b.frame<32)return;b.frame=0;
-      const ctx=b.tex.context;ctx.clearRect(0,0,88,282);ctx.save();
-      ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(64,0);ctx.quadraticCurveTo(88,0,88,24);
-      ctx.lineTo(88,258);ctx.quadraticCurveTo(88,282,64,282);ctx.lineTo(24,282);
-      ctx.quadraticCurveTo(0,282,0,258);ctx.lineTo(0,24);ctx.quadraticCurveTo(0,0,24,0);ctx.clip();
-      // Project the texture around a cylinder. The texture travels sideways and
-      // compresses at the edges as the brush turns.
-      for(let col=0;col<88;col++){
-        const u=(col+.5)/44-1,angle=Math.asin(Math.max(-1,Math.min(1,u)))+b.phase;
-        const f=((angle/(2*Math.PI))%1+1)%1,sx=f*b.source.width;
-        ctx.drawImage(b.source,sx,0,Math.min(2,b.source.width-sx),240,col,0,1,282);
-      }
-      const shade=ctx.createLinearGradient(0,0,88,0);
-      shade.addColorStop(0,'rgba(12,35,62,.46)');shade.addColorStop(.28,'rgba(0,0,0,0)');
-      shade.addColorStop(.7,'rgba(255,255,255,.08)');shade.addColorStop(1,'rgba(12,35,62,.4)');
-      ctx.fillStyle=shade;ctx.fillRect(0,0,88,282);ctx.restore();b.tex.refresh();
+      if(b.speed<=.5){b.tile.setVisible(false);return}
+      b.phase=(b.phase+b.speed*delta/1000)%12;
+      b.tile.setFrame(Math.floor(b.phase)).setVisible(true);
+      b.speed*=Math.pow(.98,delta/16.67);
     }
     nozzle(x,y){
       const n=this.nozzles.find(n=>Math.abs(n.x-x)<42&&Math.abs(n.y-y)<38);
@@ -279,33 +301,44 @@ const Motor = (() => {
         return p.y<540;
       });
     }
-    mudAmount(){
-      const data=this.mudTex.context.getImageData(0,0,945,600).data;let sum=0;
-      for(let i=3;i<data.length;i+=32)sum+=data[i];return sum;
+    mudAmount(){return this.remaining}
+    renderMud(){
+      const small=this.maskCanvas.getContext('2d'),data=this.maskData.data;
+      for(let i=0;i<this.levels.length;i++)data[i*4+3]=Math.round(this.levels[i]*255/8);
+      small.putImageData(this.maskData,0,0);
+      const ctx=this.mudTex.context;ctx.clearRect(0,0,945,600);ctx.drawImage(this.coatCanvas,0,0);
+      ctx.globalCompositeOperation='destination-in';ctx.drawImage(this.maskCanvas,0,0,945,600);
+      ctx.globalCompositeOperation='source-over';this.mudTex.refresh();this.mudDirty=false;
     }
     stampMud(x,y,add=false){
-      const ctx=this.mudTex.context,px=x*1.5,py=y*1.5,r=(28+12*(this.state.size??1))*1.5;
-      ctx.save();ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.clip();
-      if(add){this.drawFrame(ctx,this.source('coat-'+this.state.type));this.finished=false}
-      else{
-        ctx.globalCompositeOperation='destination-out';
-        const g=ctx.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(0,0,0,.13)');g.addColorStop(.7,'rgba(0,0,0,.10)');g.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2);
+      const px=x*1.5/5,py=y*1.5/5,r=(22+9*(this.state.size??1))*1.5/5;
+      const now=this.time.now;
+      for(let yy=Math.max(0,Math.floor(py-r));yy<=Math.min(119,Math.ceil(py+r));yy++){
+        for(let xx=Math.max(0,Math.floor(px-r));xx<=Math.min(188,Math.ceil(px+r));xx++){
+          if((xx-px)**2+(yy-py)**2>r*r)continue;
+          const i=yy*189+xx;if(!this.weights[i])continue;
+          const old=this.levels[i];
+          if(add){this.levels[i]=8;this.remaining+=(8-old)*this.weights[i];this.finished=false}
+          else if(old&&now-this.lastHits[i]>=200){
+            this.levels[i]=old-1;this.remaining-=this.weights[i];this.lastHits[i]=now;
+          }
+          if(old!==this.levels[i])this.mudDirty=true;
+        }
       }
-      ctx.restore();this.mudDirty=true;
     }
     paintAt(x,y){
       const ctx=this.paintTex.context,px=x*1.5,py=y*1.5,r=(18+10*(this.state.size??1))*1.5;
       ctx.save();ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.clip();
-      this.drawFrame(ctx,this.source('panels'+this.state.type,this.state.color));ctx.restore();this.paintDirty=true;
+      ctx.drawImage(this.panelCanvas,0,0);ctx.restore();this.paintDirty=true;
 
     }
     apply(p,first=false){
       const w=this.world(p),x=(w.x-WX)/WS,y=(w.y-WY)/WS,tool=this.state.tool;
-      if(this.nozzle(w.x,w.y))return;
-      for(const b of this.brushes)if(w.x>=b.x&&w.x<=b.x+88&&w.y>=100&&w.y<=382){b.speed=12;return}
+      if(this.switching)return;
       const onCar=this.hit(x,y);
       if(!onCar){
+        if(this.nozzle(w.x,w.y))return;
+        for(const b of this.brushes)if(w.x>=b.x&&w.x<=b.x+96&&w.y>=88&&w.y<=392){b.speed=36;return}
         if(first){this.burst(w.x,w.y,'water',18);MotorAudio.play('water')}
         return;
       }
@@ -328,16 +361,14 @@ const Motor = (() => {
         this.foam=this.foam.filter(b=>Math.hypot(b.x-w.x,b.y-w.y)>45);
       }
       if(first){
-        if(tool==='sponge'){
-          const [x0,,x1]=SpriteMeta[this.state.type].bounds,zone=(x-x0)/(x1-x0);
-          this.pendingSound.set(p.id,zone<.24?'exhaust':zone>.76?'engine':'horn');
-        }else if(!['sticker','wheels'].includes(tool))MotorAudio.play(tool);
+        const [x0,,x1]=SpriteMeta[this.state.type].bounds,zone=(x-x0)/(x1-x0);
+        this.pendingSound.set(p.id,zone<.24?'exhaust':zone>.76?'engine':'horn');
       }
     }
     update(time,delta){
       this.elapsed+=delta;
       if(this.elapsed>90){this.elapsed=0;for(const p of this.activeTouches.values())this.apply(p)}
-      if(this.mudDirty){this.mudTex.refresh();this.mudDirty=false}
+      if(this.mudDirty&&time-this.lastMudRender>=33){this.renderMud();this.lastMudRender=time}
       if(this.paintDirty){this.paintTex.refresh();this.paintDirty=false}
       if(time-this.lastMudCheck>450){
         this.lastMudCheck=time;const left=this.mudAmount();
@@ -363,13 +394,12 @@ const Motor = (() => {
       this.bgTiles=[-1,0,1].map(()=>this.add.image(500,280,this.theme.bg).setDisplaySize(1200,H).setDepth(-10));
       this.base();this.scenery=this.add.graphics().setDepth(-6);this.drawCourse();
       this.rig=this.add.container(0,0).setDepth(10);
-      this.car=this.vehicle(3,0,-315*TS,-365*TS,TS);this.rig.add(this.car);
-      this.car.bodyImage.setTexture('racer-'+(this.state.course||0)).setDisplaySize(630,400);
-      this.raceWheels=MotorCourses.racers[this.state.course||0];
-      this.car.wheels.forEach((w,i)=>{
-        const v=this.raceWheels[i];
-        w.setTexture('racewheel-'+(this.state.course||0)+'-'+i).setPosition(v.x,v.y).setDisplaySize(v.r*2,v.r*2);
-      });
+      const i=this.state.course||0;
+      this.car=this.add.container(0,0).setScale(TS);
+      this.car.bodyImage=this.add.image(0,0,'racer-'+i).setOrigin(0).setDisplaySize(630,400);
+      this.raceWheels=MotorCourses.racers[i];
+      this.car.wheels=this.raceWheels.map((v,j)=>this.add.image(v.x,v.y,'racewheel-'+i+'-'+j).setDisplaySize(v.r*2,v.r*2));
+      this.car.add([this.car.bodyImage,...this.car.wheels]);this.rig.add(this.car);
       this.bindGestures({
         down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,{x:p.cx,y:p.cy,used:false});this.boost()},
         move:p=>{
