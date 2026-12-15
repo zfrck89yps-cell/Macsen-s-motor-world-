@@ -31,6 +31,57 @@ const Motor = (() => {
       cam.setViewport(0,0,w,h);cam.setZoom(Math.min(w/C,h/H));cam.centerOn(500,280);
       if(this.bg){const z=cam.zoom;this.bg.setDisplaySize(Math.max(C,w/z),Math.max(H,h/z))}
     }
+    bindGestures(handlers){
+      const canvas=this.sys.game.canvas,active=new Map(),listeners=[];
+      const listen=(target,name,fn,options={passive:false})=>{
+        target.addEventListener(name,fn,options);listeners.push(()=>target.removeEventListener(name,fn,options));
+      };
+      const point=(id,cx,cy)=>{
+        const r=canvas.getBoundingClientRect();
+        return {id,cx,cy,x:(cx-r.left)*this.scale.width/Math.max(1,r.width),
+          y:(cy-r.top)*this.scale.height/Math.max(1,r.height),isDown:true};
+      };
+      const down=(id,x,y)=>{
+        if(active.has(id))return;
+        const p=point(id,x,y);active.set(id,p);handlers.down?.(p);
+      };
+      const move=(id,x,y)=>{
+        const previous=active.get(id);if(!previous)return;
+        const p=point(id,x,y);active.set(id,p);handlers.move?.(p,previous);
+      };
+      const end=(id,x,y,cancel=false)=>{
+        if(!active.has(id))return;
+        if(!cancel&&Number.isFinite(x)&&Number.isFinite(y)){
+          const previous=active.get(id);
+          if(previous.cx!==x||previous.cy!==y)move(id,x,y);
+        }
+        const p=active.get(id);active.delete(id);handlers.end?.(p,cancel);
+      };
+      const prevent=e=>{if(e.cancelable)e.preventDefault()};
+      if('PointerEvent' in window){
+        listen(canvas,'pointerdown',e=>{
+          if(e.pointerType==='mouse'&&e.button!==0)return;
+          prevent(e);down(e.pointerId,e.clientX,e.clientY);
+          try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+        });
+        listen(canvas,'pointermove',e=>{if(active.has(e.pointerId)){prevent(e);move(e.pointerId,e.clientX,e.clientY)}});
+        listen(canvas,'pointerup',e=>{prevent(e);end(e.pointerId,e.clientX,e.clientY)});
+        listen(canvas,'pointercancel',e=>end(e.pointerId,undefined,undefined,true));
+        listen(canvas,'lostpointercapture',e=>end(e.pointerId,undefined,undefined,true));
+      }else{
+        const touches=(e,fn)=>{prevent(e);for(const t of e.changedTouches)fn(t.identifier,t.clientX,t.clientY)};
+        listen(canvas,'touchstart',e=>touches(e,down));
+        listen(canvas,'touchmove',e=>touches(e,move));
+        listen(canvas,'touchend',e=>touches(e,(id,x,y)=>end(id,x,y)));
+        listen(canvas,'touchcancel',e=>touches(e,id=>end(id,undefined,undefined,true)));
+        listen(canvas,'mousedown',e=>{if(e.button===0){prevent(e);down('mouse',e.clientX,e.clientY)}});
+        listen(window,'mousemove',e=>move('mouse',e.clientX,e.clientY));
+        listen(window,'mouseup',e=>end('mouse',e.clientX,e.clientY));
+      }
+      const clear=()=>{for(const id of [...active.keys()])end(id,undefined,undefined,true)};
+      listen(window,'blur',clear);
+      this.events.once('shutdown',()=>{clear();listeners.forEach(remove=>remove())});
+    }
     world(p){return this.cameras.main.getWorldPoint(p.x,p.y)}
     burst(x,y,kind='spark',count=12){
       for(let i=0;i<count;i++){
@@ -76,10 +127,19 @@ const Motor = (() => {
       this.paintG.setMask(this.paintMask.createGeometryMask());
       this.mudSprites=[];this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
       this.reset();this.base();
-      this.input.on('pointerdown',p=>{MotorAudio.unlock();this.activeTouches.set(p.id,p);this.apply(p,true)});
-      this.input.on('pointerup',p=>this.release(p));
-      this.input.on('pointerupoutside',p=>this.release(p));
-      this.input.on('gameout',()=>{for(const id of this.activeTouches.keys())this.release({id})});
+      this.bindGestures({
+        down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,p);this.apply(p,true)},
+        move:(p,previous)=>{
+          this.activeTouches.set(p.id,p);
+          const zoom=this.cameras.main.zoom||1;
+          const count=Math.min(48,Math.max(1,Math.ceil(Math.hypot(p.x-previous.x,p.y-previous.y)/zoom/18)));
+          for(let i=1;i<=count;i++){
+            const t=i/count;
+            this.apply({...p,x:previous.x+(p.x-previous.x)*t,y:previous.y+(p.y-previous.y)*t});
+          }
+        },
+        end:p=>this.release(p)
+      });
       this.events.once('shutdown',()=>this.cursors.clear());
     }
     release(p){this.activeTouches.delete(p.id);const c=this.cursors.get(p.id);if(c)c.destroy();this.cursors.delete(p.id)}
@@ -169,22 +229,28 @@ const Motor = (() => {
           if(prop&&other.collisionFilter.group===this.group)this.crush(prop);
         }
       });
-      this.input.on('pointerdown',p=>{
-        MotorAudio.unlock();this.activeTouches.set(p.id,{p,x:p.x,y:p.y});
-        const now=this.time.now;this.taps=now-this.lastTap<350?this.taps+1:1;this.lastTap=now;
-        this.boostTime=Math.min(3,.8+this.taps*.35);
-        this.burst(this.chassis.position.x-85,this.chassis.position.y+20,'mud',7);
-        MotorAudio.play('tap');
+      this.bindGestures({
+        down:p=>{
+          MotorAudio.unlock();
+          this.activeTouches.set(p.id,{cx:p.cx,cy:p.cy,used:false});
+          const now=this.time.now;this.taps=now-this.lastTap<350?this.taps+1:1;this.lastTap=now;
+          this.boostTime=Math.min(3,.8+this.taps*.35);
+          this.burst(this.chassis.position.x-85,this.chassis.position.y+20,'mud',7);
+          MotorAudio.play('tap');
+        },
+        move:p=>{
+          const t=this.activeTouches.get(p.id);if(!t||t.used)return;
+          const dx=p.cx-t.cx,dy=p.cy-t.cy;
+          if(Math.max(Math.abs(dx),Math.abs(dy))<26)return;
+          t.used=true;
+          if(Math.abs(dy)>=Math.abs(dx)){
+            if(dy<0)this.jump();else this.roll();
+          }else{
+            this.boostTime=2;this.feedback('Boost!');
+          }
+        },
+        end:p=>this.activeTouches.delete(p.id)
       });
-      this.input.on('pointermove',p=>{
-        const t=this.activeTouches.get(p.id);if(!t)return;
-        const dx=p.x-t.x,dy=p.y-t.y;
-        if(Math.abs(dy)>55){dy<0?this.jump():this.roll();t.x=p.x;t.y=p.y}
-        else if(Math.abs(dx)>70){this.boostTime=2;t.x=p.x;t.y=p.y}
-      });
-      const end=p=>this.activeTouches.delete(p.id);
-      this.input.on('pointerup',end);this.input.on('pointerupoutside',end);
-      this.input.on('gameout',()=>this.activeTouches.clear());
       this.notify('Tap, hold or swipe');
     }
     makeRig(x,y){
@@ -216,15 +282,18 @@ const Motor = (() => {
       this.placeRig(p.x,this.groundY-8,0,0);
     }
     setColor(){if(this.car)this.changeVehicle(this.car,this.state.type,this.state.color)}
+    feedback(message){
+      this.notify(message);this.feedbackUntil=this.time.now+900;
+    }
     jump(){
       if(this.guide)return;
       this.M.Body.setVelocity(this.chassis,{x:5.5,y:-11});
       this.wheels.forEach(b=>this.M.Body.setVelocity(b,{x:5.5,y:-11}));
-      this.boostTime=1.4;this.burst(this.chassis.position.x,this.chassis.position.y+50,'mud',12);MotorAudio.play('jump');
+      this.feedback('Jump!');this.boostTime=1.4;this.burst(this.chassis.position.x,this.chassis.position.y+50,'mud',12);MotorAudio.play('jump');
     }
     roll(){
       if(this.guide)return;
-      this.jump();this.rollTime=1.05;MotorAudio.play('roll');
+      this.jump();this.rollTime=1.05;this.feedback('Roll!');MotorAudio.play('roll');
     }
     reset(){
       if(!this.chassis)return;
@@ -301,6 +370,7 @@ const Motor = (() => {
     }
     update(time,delta){
       if(!this.ready||!this.chassis)return;
+      if(this.feedbackUntil&&time>this.feedbackUntil){this.feedbackUntil=0;this.notify('Tap, hold or swipe')}
       const dt=Math.min(delta,50)/1000,B=this.M.Body;
       const p=this.chassis.position;
       if(this.activeTouches.size)this.boostTime=Math.max(this.boostTime,.7);
