@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.10';
+  const version='11.0.11';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -110,15 +110,43 @@
   }
   function driveIcon(key){
     const shapes={
-      accelerate:'<path d="M21 51 28 13q1-5 6-5h13q5 0 4 5l-8 38q-1 4-5 4H25q-5 0-4-4Z" fill="url(#driveMetal)" stroke="#174e42" stroke-width="3"/><path d="m30 19 15 0m-18 9h15m-17 9h15m-17 9h15" stroke="#246b50" stroke-width="3" stroke-linecap="round"/><path d="M7 20h13m-16 9h12m-14 9h12" stroke="#e0ffb5" stroke-width="4" stroke-linecap="round"/>',
-      brake:'<path d="M14 18q18-8 36 0l-3 30q-15 8-30 0Z" fill="url(#driveMetal)" stroke="#762b2e" stroke-width="3"/><path d="M21 24h23m-24 8h24m-23 8h22" stroke="#8b3438" stroke-width="4" stroke-linecap="round"/><path d="M29 8h8v10h-8Z" fill="#d4e5eb" stroke="#762b2e" stroke-width="2"/>',
-      jump:'<path d="M4 51q24-1 40-18l15 18Z" fill="url(#driveMetal)" stroke="#8b4c1f" stroke-width="3"/><path d="M17 34 35 15l-1 10 14-3-1-15 10 17-19 13 2-10-16 12Z" fill="#fff4a5" stroke="#a65d18" stroke-width="2.5" stroke-linejoin="round"/>',
-      roll:'<path d="M13 40a22 22 0 1 1 31 10" fill="none" stroke="#7344a4" stroke-width="11" stroke-linecap="round"/><path d="M13 40a22 22 0 1 1 31 10" fill="none" stroke="url(#driveMetal)" stroke-width="7" stroke-linecap="round"/><path d="m35 41 18 6-13 12Z" fill="#d9b4ff" stroke="#7344a4" stroke-width="3" stroke-linejoin="round"/>',
-      boost:'<path d="M6 53q15-10 15-23l12 5q-1-15 16-28-4 15 4 22 13 17-7 27Z" fill="url(#driveMetal)" stroke="#a13d19" stroke-width="3"/><path d="M20 51q13-4 21-20 10 12-2 21Z" fill="#fff3ab"/>',
-      horn:'<path d="M8 25h16l22-13v39L24 39H8Z" fill="url(#driveMetal)" stroke="#805323" stroke-width="3" stroke-linejoin="round"/><ellipse cx="46" cy="31" rx="6" ry="20" fill="#ab7126" stroke="#805323" stroke-width="3"/><path d="M54 20q8 11 0 23M59 12q10 19 0 39" fill="none" stroke="#fff1a0" stroke-width="3" stroke-linecap="round"/>'
+      accelerate:`
+        <path d="M27 69 38 21q2-7 9-7h20q7 0 5 7L61 69q-2 7-9 7H32q-7 0-5-7Z" fill="#174b42" transform="translate(2 4)"/>
+        <path d="M27 69 38 21q2-7 9-7h20q7 0 5 7L61 69q-2 7-9 7H32q-7 0-5-7Z" fill="url(#face)" stroke="#174b42" stroke-width="3"/>
+        <path d="m43 26 20 0m-23 10h20m-23 10h20m-23 10h20m-23 10h20" stroke="#21794c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M9 30h20M5 42h19M11 54h12" stroke="#e2ffb3" stroke-width="5" stroke-linecap="round"/>`,
+      brake:`
+        <path d="M41 12h12v22H41Z" fill="#a6c6d5" stroke="#59353c" stroke-width="3"/>
+        <path d="M20 34q27-11 54 0l-4 30q-23 15-46 0Z" fill="#79313e" transform="translate(0 5)"/>
+        <path d="M20 34q27-11 54 0l-4 30q-23 15-46 0Z" fill="url(#face)" stroke="#75303d" stroke-width="3"/>
+        <path d="m29 39 35 0m-34 9h33m-32 9h30" stroke="#993747" stroke-width="5" stroke-linecap="round"/>
+        <path d="M27 33q20-7 39-1" fill="none" stroke="#ffd8cf" stroke-width="3" stroke-linecap="round"/>`,
+      jump:`
+        <path d="M10 71q34-2 58-27l17 27Z" fill="#935120" transform="translate(0 4)"/>
+        <path d="M10 71q34-2 58-27l17 27Z" fill="url(#face)" stroke="#92501b" stroke-width="3" stroke-linejoin="round"/>
+        <path d="m47 59 28 0m-39 8h41" stroke="#b56822" stroke-width="3"/>
+        <path d="M22 43 48 18l-2 14 18-7-2-16 20 23-30 20 3-14-25 15Z" fill="#fff3a0" stroke="#a45c1e" stroke-width="3" stroke-linejoin="round"/>
+        <path d="m48 20 9-8" stroke="#fffbd9" stroke-width="3" stroke-linecap="round"/>`,
+      roll:`
+        <path d="M23 59a31 31 0 1 1 43 10" fill="none" stroke="#593783" stroke-width="15" stroke-linecap="round" transform="translate(0 4)"/>
+        <path d="M23 59a31 31 0 1 1 43 10" fill="none" stroke="url(#face)" stroke-width="11" stroke-linecap="round"/>
+        <path d="m54 59 23 5-16 19Z" fill="url(#face)" stroke="#593783" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M22 31q8-15 23-17" fill="none" stroke="#f6e0ff" stroke-width="3" stroke-linecap="round"/>`,
+      boost:`
+        <path d="M11 70q20-15 20-33l13 9q0-20 25-37-6 19 5 30 18 23-10 36Z" fill="#a34620" transform="translate(1 5)"/>
+        <path d="M11 70q20-15 20-33l13 9q0-20 25-37-6 19 5 30 18 23-10 36Z" fill="url(#face)" stroke="#a34620" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M29 69q16-6 27-29 15 17 1 29Z" fill="#fff2a2"/>
+        <path d="M7 50h12M5 60h10" stroke="#ffe49b" stroke-width="4" stroke-linecap="round"/>`,
+      horn:`
+        <path d="M12 34h22l28-18v53L34 51H12Z" fill="#895420" transform="translate(0 4)"/>
+        <path d="M12 34h22l28-18v53L34 51H12Z" fill="url(#face)" stroke="#795322" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M18 34v17m17-17v17" stroke="#b17825" stroke-width="3"/>
+        <ellipse cx="62" cy="42" rx="7" ry="26" fill="#a66b24" stroke="#795322" stroke-width="3"/>
+        <ellipse cx="63" cy="42" rx="3" ry="17" fill="#70491f"/>
+        <path d="M73 31q9 11 0 22m6-31q16 20 0 40" fill="none" stroke="#fff1a0" stroke-width="4" stroke-linecap="round"/>`
     };
-    const colors={accelerate:['#d7ff83','#37c77c'],brake:['#ffb1a2','#ed454f'],jump:['#ffe582','#f69a29'],roll:['#edccff','#a36afa'],boost:['#fff17b','#ff6129'],horn:['#fff2a8','#e7a329']}[key];
-    return '<svg viewBox="0 0 68 64" aria-hidden="true"><defs><linearGradient id="driveMetal-'+key+'" x2=".2" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs>'+shapes[key].replaceAll('url(#driveMetal)','url(#driveMetal-'+key+')')+'</svg>';
+    const colors={accelerate:['#edffad','#51cd79','#219553'],brake:['#ffd4ba','#f66a66','#ca3448'],jump:['#fff2a6','#ffb643','#e17c1d'],roll:['#f8dcff','#b77bff','#7940c3'],boost:['#fff59b','#ffab32','#f05a25'],horn:['#fff5b6','#f8cc50','#cb8725']}[key];
+    return '<svg viewBox="0 0 96 92" aria-hidden="true"><defs><linearGradient id="face-'+key+'" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset=".48" stop-color="'+colors[1]+'"/><stop offset="1" stop-color="'+colors[2]+'"/></linearGradient></defs>'+shapes[key].replaceAll('url(#face)','url(#face-'+key+')')+'</svg>';
   }
   function driveRail(){
     return '<aside class="driveRail" aria-label="Driving controls">'+

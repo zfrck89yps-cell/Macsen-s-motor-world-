@@ -1,6 +1,6 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v11.0.10';
-const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.10','./game.js','./updates.js','./update.html',
+const VERSION='motor-world-v11.0.11';
+const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.11','./game.js','./updates.js','./update.html',
   './assets/motor-world-logo-v12.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v10.webp','./assets/menu-track-v10.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   ...['preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',

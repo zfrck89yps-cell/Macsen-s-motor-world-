@@ -327,3 +327,44 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   align-items:stretch;
 }
 .trackFooter .driveButton{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+
+/* Illustrated driving controls and full-height wash tools */
+.trackFooter .driveButton{
+  min-height:clamp(88px,20vh,190px);gap:0;padding:5px 4px max(5px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 24% 0%,#ffffff58,transparent 55%),
+    linear-gradient(155deg,#ffffff25,var(--face) 50%,#173d584d),var(--face);
+}
+.trackFooter .driveButton svg{
+  width:min(94%,112px);height:clamp(54px,12vh,112px);
+  filter:drop-shadow(0 3px 2px #183b5566);
+}
+.trackFooter .driveButton span{font-size:clamp(10px,1.35vw,19px);font-weight:850}
+#app.washScreen{padding-bottom:0}
+.washPlay .dock{
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));align-items:stretch;
+  gap:clamp(4px,.7vw,12px);padding:8px clamp(5px,1vw,16px) 0;
+}
+.washPlay .dock::after{display:none}
+.washPlay .dock .tool{
+  min-width:0;min-height:clamp(76px,15vh,150px);gap:3px;
+  padding:4px 2px max(5px,env(safe-area-inset-bottom));border-radius:clamp(10px,1.6vw,23px);
+}
+.washPlay .dock .toolArt,.washPlay .dock .tool svg{
+  width:min(90%,90px);height:clamp(42px,9vh,90px);object-fit:contain;
+}
+.washPlay .dock .tool span{font-size:clamp(10px,1.5vw,21px);line-height:1.1}
+@media(max-height:520px){
+  .trackFooter .driveButton{min-height:76px}
+  .trackFooter .driveButton svg{height:clamp(38px,11vh,58px)}
+  .washPlay .dock .tool{min-height:62px}
+  .washPlay .dock .toolArt,.washPlay .dock .tool svg{height:clamp(32px,9vh,48px)}
+}
+@media(max-width:600px){
+  .trackFooter .driveButton{min-height:72px;padding-left:1px;padding-right:1px}
+  .trackFooter .driveButton svg{width:96%;height:clamp(32px,8vh,54px)}
+  .trackFooter .driveButton span{font-size:9px}
+  .washPlay .dock{gap:3px;padding-left:3px;padding-right:3px}
+  .washPlay .dock .tool{min-height:58px;padding-left:0;padding-right:0}
+  .washPlay .dock .tool span{font-size:clamp(8px,2vw,11px)}
+  .washPlay .dock .toolArt,.washPlay .dock .tool svg{height:clamp(26px,7vh,42px)}
+}
