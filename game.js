@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.0';
+  const version='11.0.1';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -70,20 +70,8 @@
         reg.active.postMessage('CACHE_ALL',[channel.port2]);
       }catch(_){button.disabled=false;label.textContent='Open online to download games'}
     };
-    id('updateBtn').onclick=async()=>{
-      const label=id('version');
-      if(!('serviceWorker' in navigator)){label.textContent='Updates unavailable here';return}
-      try{
-        const reg=await navigator.serviceWorker.getRegistration();if(!reg){label.textContent='Open online first';return}
-        if(!reg.waiting)await reg.update();
-        const activate=()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting.postMessage('ACTIVATE_UPDATE')};
-        if(reg.waiting){activate();return}
-        if(reg.installing){
-          label.textContent='Installing update…';
-          reg.installing.addEventListener('statechange',()=>{if(reg.waiting)activate()});
-        }else label.textContent='Version '+version+' · Up to date';
-      }catch(_){label.textContent='Could not check while offline'}
-    };
+    id('updateBtn').onclick=()=>MotorUpdates.check(id('version'),true);
+
   }
   const effects=[['fire','Exhaust fire'],['nitro','Nitro'],['rainbow','Rainbow'],['stars','Stars'],['dust','Dust']];
   function effectIcon(key){
@@ -219,6 +207,7 @@
   }
   async function go(next){
     if(navigating)return;
+    if(next==='home')window.dispatchEvent(new Event('motor-home'));
     if(next==='wash'||next==='track'){
       navigating=true;
       const loading=document.createElement('div');loading.className='sceneLoading';loading.textContent='Loading game…';app.appendChild(loading);
@@ -238,5 +227,5 @@
   document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)MotorAudio.stop()});
   go('home');
-  if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
 })();

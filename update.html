@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#183b59"><title>Update Motor World</title>
+<style>body{background:#183b59;color:#fff;font:18px system-ui,sans-serif;max-width:34rem;margin:10vh auto;padding:24px}button,a{font:inherit;color:#183b59;background:#ffcf58;border:0;border-radius:12px;padding:12px 18px;display:inline-block;margin:8px 0}p{line-height:1.5}</style></head>
+<body><h1>Update Motor World</h1><p id="status" role="status">Checking for the latest game…</p><button id="retry" hidden>Try again</button><a id="back" href="./" hidden>Open game</a>
+<script>
+const status=document.getElementById('status'),retry=document.getElementById('retry'),back=document.getElementById('back');
+async function update(){
+  retry.hidden=true;back.hidden=true;status.textContent='Checking for the latest game…';
+  if(!('serviceWorker' in navigator)){status.textContent='Open this page in Safari to update.';retry.hidden=false;return}
+  try{
+    const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    await reg.update();
+    const worker=reg.installing||reg.waiting;
+    if(worker){
+      status.textContent='Installing update…';
+      await new Promise((resolve,reject)=>{
+        const changed=()=>{
+          if(worker.state==='activated')resolve();
+          if(worker.state==='redundant')reject(Error());
+          if(worker.state==='installed')worker.postMessage('ACTIVATE_UPDATE');
+        };
+        worker.addEventListener('statechange',changed);changed();
+      });
+    }
+    status.textContent='Update check complete. Open the game below.';back.hidden=false;
+  }catch(_){status.textContent='The update could not be downloaded. Check your connection and try again.';retry.hidden=false}
+}
+retry.onclick=update;update();
+</script></body></html>
