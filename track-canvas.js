@@ -164,6 +164,15 @@ const CanvasTrack=(()=>{
           ctx.fillStyle='#a7c5d4';ctx.beginPath();ctx.arc(0,0,v.r*.55,0,Math.PI*2);ctx.fill()}
         ctx.restore();
       });ctx.restore();
+      // On the return side of a loop, the near road hides the truck at
+      // the crossing. Reuse the painted road so its markings stay aligned.
+      const loop=this.course.sections.find(s=>s.kind==='loop'&&
+        this.distance>s.start+(s.end-s.start)*.6&&this.distance<s.end);
+      if(loop){
+        ctx.save();TrackArt.clipLoopFront(ctx,loop);
+        for(let n=lo;n<=hi;n++)ctx.drawImage(this.chunk(n),n*960,0);
+        ctx.restore();
+      }
       for(const q of this.particles){
         ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=q.color;
         if(q.kind==='stars'){

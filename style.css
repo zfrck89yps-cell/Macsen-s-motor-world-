@@ -318,3 +318,10 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   .trackFooter .driveButton svg{width:28px;height:30px}
   .trackFooter .driveButton span{font-size:10px}
 }
+
+/* The footer owns the bottom inset. Avoid reserving it twice on iPad. */
+#app.trackScreen{padding-bottom:0}
+.trackFooter{
+  padding-bottom:max(4px,env(safe-area-inset-bottom));
+  align-items:stretch;
+}

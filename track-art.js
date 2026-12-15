@@ -22,6 +22,17 @@ const TrackArt=(()=>{
   function stroke(ctx,pts,width,color,dy=0){
     path(ctx,pts,dy);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
   }
+  function clipLoopFront(ctx,sec){
+    const pts=sec.points, end=Math.floor(pts.length*.4);
+    function side(offset,reverse){
+      for(let k=0;k<=end;k++){
+        const i=reverse?end-k:k,p=pts[i],n=normal(pts,i);
+        const x=p.x+n.x*offset,y=p.y+n.y*offset;
+        if(!reverse&&!k)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+    }
+    ctx.beginPath();side(-8,false);side(104,true);ctx.closePath();ctx.clip();
+  }
   function render(ctx,course,theme,start,width,materials){
     const [dark,mid,accent,light]=palettes[theme];
     ctx.save();ctx.translate(-start,0);
@@ -57,27 +68,35 @@ const TrackArt=(()=>{
       ctx.restore();
     }
     ctx.lineJoin='round';ctx.lineCap='round';
-    // Draw the road as a single material and bevel along each joined section.
+    // Split each loop at the top. Paint the departure first so the approach
+    // passes in front at the crossing, including its kerbs and markings.
     const runs=[];let run=null;
-    for(const sec of visible){
-      if(sec.kind==='air'){run=null;continue}
+    function join(pts){
       if(!run){run=[];runs.push(run)}
-      const first=run.at(-1),pts=sec.points;
+      const first=run.at(-1);
       run.push(...(first&&Math.hypot(first.x-pts[0].x,first.y-pts[0].y)<2?pts.slice(1):pts));
     }
-    for(const centre of runs){
+    for(const sec of visible){
+      if(sec.kind==='air'){run=null;continue}
+      if(sec.kind==='loop'){
+        const mid=Math.floor(sec.points.length/2);
+        join(sec.points.slice(0,mid+1));run=null;
+        join(sec.points.slice(mid));
+      }else join(sec.points);
+    }
+    for(const centre of runs.reverse()){
       if(centre.length<2)continue;
       // The driving line is the top edge of the surface, so tyres meet the road.
-      const pts=centre.map((p,i)=>{const n=normal(centre,i);return {x:p.x+n.x*32,y:p.y+n.y*32}});
-      stroke(ctx,pts,88,'rgba(29,21,28,.32)',15);
-      stroke(ctx,pts,80,dark,10);
-      stroke(ctx,pts,77,mid,5);
-      stroke(ctx,pts,74,dark);
-      stroke(ctx,pts,70,accent);
-      stroke(ctx,pts,64,road||mid);
+      const pts=centre.map((p,i)=>{const n=normal(centre,i);return {x:p.x+n.x*48,y:p.y+n.y*48}});
+      stroke(ctx,pts,120,'rgba(29,21,28,.32)',15);
+      stroke(ctx,pts,112,dark,10);
+      stroke(ctx,pts,108,mid,5);
+      stroke(ctx,pts,104,dark);
+      stroke(ctx,pts,100,accent);
+      stroke(ctx,pts,96,road||mid);
       // Light and dark shoulders give the road a rounded, raised edge.
-      for(const [offset,color,w] of [[-34,'rgba(255,239,194,.7)',2],[34,'rgba(35,22,31,.65)',3],
-        [-27,'rgba(255,235,192,.28)',2],[27,'rgba(39,24,33,.27)',2]]){
+      for(const [offset,color,w] of [[-50,'rgba(255,239,194,.7)',2],[50,'rgba(35,22,31,.65)',3],
+        [-42,'rgba(255,235,192,.28)',2],[42,'rgba(39,24,33,.27)',2]]){
         edge(ctx,pts,offset);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();
       }
       let travelled=0,next=20;
@@ -90,8 +109,8 @@ const TrackArt=(()=>{
           ctx.save();ctx.translate(x,y);ctx.rotate(ang);
           // Alternating kerbs and a broken centre marking.
           for(const side of [-1,1]){
-            ctx.fillStyle=light;ctx.globalAlpha=.85;ctx.fillRect(-9,side<0?-35:30,18,5);
-            ctx.fillStyle=dark;ctx.globalAlpha=.72;ctx.fillRect(10,side<0?-35:30,5,5);
+            ctx.fillStyle=light;ctx.globalAlpha=.85;ctx.fillRect(-9,side<0?-51:46,18,5);
+            ctx.fillStyle=dark;ctx.globalAlpha=.72;ctx.fillRect(10,side<0?-51:46,5,5);
           }
           if(Math.floor(next/36)%3===0){
             ctx.globalAlpha=.52;ctx.fillStyle=light;ctx.fillRect(-9,-1.5,18,3);
@@ -119,6 +138,6 @@ const TrackArt=(()=>{
     }
     ctx.restore();
   }
-  return {render};
+  return {render,clipLoopFront};
 })();
 if(typeof module!=='undefined')module.exports=TrackArt;

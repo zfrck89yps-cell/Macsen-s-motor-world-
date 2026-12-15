@@ -42,16 +42,18 @@ const MotorCourses=(()=>{
       const pts=[];for(let k=0;k<=90;k++){const t=k/90;pts.push({x:x+(xx-x)*t,y:y+(yy-y)*t-height*Math.sin(Math.PI*t)})}
       add('air',pts);
     }
-    function loop(x,y,r){
-      // The entry and exit meet the road with horizontal tangents.
-      const pts=[];for(let k=0;k<=220;k++){const a=k/220*2*Math.PI;pts.push({x:x+r*Math.sin(a)+2*r*k/220,y:y-r+r*Math.cos(a)})}
+    function loop(x,y,rx,ry){
+      // The wider oval meets the approach and departure with horizontal tangents.
+      const pts=[];for(let k=0;k<=220;k++){const t=k/220,a=t*2*Math.PI;
+        pts.push({x:x+rx*Math.sin(a)+2*rx*t,y:y-ry+ry*Math.cos(a)})}
       add('loop',pts);
     }
     const floor=440;let x=0;
     for(const [i,n] of (layouts[theme]||layouts[0]).entries()){
       if(n<0){
-        const r=Math.round(-n*1.28);ground([[x,floor],[x+170,floor-20],[x+350,floor],[x+460,floor]]);
-        x+=460;loop(x,floor,r);x+=2*r;
+        const ry=Math.round(-n*1.08),rx=Math.round(ry*2.1);
+        ground([[x,floor],[x+170,floor-20],[x+350,floor],[x+460,floor]]);
+        x+=460;loop(x,floor,rx,ry);x+=2*rx;
         ground([[x,floor],[x+140,floor+15],[x+260,floor]]);x+=260;
       }else{
         const rise=n,run=410+(i%3)*55,gap=440+(i%4)*65,landing=400-(i%3)*22;
