@@ -60,8 +60,8 @@ const CanvasTrack=(()=>{
       this.zoom=1.12*Math.max(this.canvas.width/1000,this.canvas.height/560);
     }
     reset(){
-      this.distance=0;this.speed=330;this.boostTime=0;this.jumpTime=0;this.rollTime=0;
-      this.accelerating=false;this.braking=false;this.goPulse=0;this.brakePulse=0;this.done=false;
+      this.distance=0;this.speed=330;this.cruiseSpeed=330;this.boostTime=0;this.jumpTime=0;this.rollTime=0;
+      this.done=false;
       this.particles=[];this.tapIndex=0;this.bank=0;this.cameraX=150;this.cameraY=280;this.lastPct=-1;this.score=0;
       this.tokens=[];
       for(const sec of this.course.sections)if(sec.kind==='air')for(const f of [.35,.65]){
@@ -69,11 +69,9 @@ const CanvasTrack=(()=>{
       }
       this.notify('Reach the finish!');this.report(0,0,this.tokens.length);
     }
-    accelerate(){this.accelerating=true;this.braking=false;this.goPulse=.8;this.brakePulse=0}
-    releaseAccelerator(){this.accelerating=false}
-    brake(){this.braking=true;this.brakePulse=.8;this.boostTime=0;this.goPulse=0}
-    releaseBrake(){this.braking=false}
-    boost(){if(this.done||this.braking)return;this.boostTime=2.4;this.scatter(this.x,this.y,'nitro',35);MotorAudio.play('exhaust')}
+    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);MotorAudio.play('engine')}
+    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;MotorAudio.play('crush')}
+    boost(){if(this.done)return;this.boostTime=2.4;this.scatter(this.x,this.y,'nitro',35);MotorAudio.play('exhaust')}
     jump(){if(this.done||this.jumpTime>0)return;this.jumpTime=.85;this.boostTime=Math.max(this.boostTime,.65);MotorAudio.play('jump')}
     roll(){if(this.done||this.rollTime>0)return;this.rollTime=.85;if(!this.jumpTime)this.jumpTime=.85;MotorAudio.play('jump')}
     horn(){MotorAudio.play('horn');this.scatter(this.x+100,this.y-35,'stars',18)}
@@ -194,9 +192,8 @@ const CanvasTrack=(()=>{
       if(this.dead)return;
       const dt=this.last?Math.min(.05,(t-this.last)/1000):0;this.last=t;
       if(!this.done){
-        this.goPulse=Math.max(0,this.goPulse-dt);this.brakePulse=Math.max(0,this.brakePulse-dt);
         this.boostTime=Math.max(0,this.boostTime-dt);
-        const target=this.braking||this.brakePulse>0?0:this.boostTime>0?760:this.accelerating||this.goPulse>0?510:330;
+        const target=this.boostTime>0?760:this.cruiseSpeed;
         this.speed+=(target-this.speed)*Math.min(1,dt*4);this.distance=Math.min(this.course.finish,this.distance+this.speed*dt);
         this.jumpTime=Math.max(0,this.jumpTime-dt);this.rollTime=Math.max(0,this.rollTime-dt);
         const p=this.course.at(this.distance);

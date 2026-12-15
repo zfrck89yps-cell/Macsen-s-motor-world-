@@ -319,9 +319,11 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   .trackFooter .driveButton span{font-size:10px}
 }
 
-/* The footer owns the bottom inset. Avoid reserving it twice on iPad. */
+/* Extend the button faces to the edge, keeping their labels above the
+   home indicator when iPad reports a bottom safe area. */
 #app.trackScreen{padding-bottom:0}
 .trackFooter{
-  padding-bottom:max(4px,env(safe-area-inset-bottom));
+  padding-bottom:1px;
   align-items:stretch;
 }
+.trackFooter .driveButton{padding-bottom:max(4px,env(safe-area-inset-bottom))}

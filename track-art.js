@@ -68,8 +68,7 @@ const TrackArt=(()=>{
       ctx.restore();
     }
     ctx.lineJoin='round';ctx.lineCap='round';
-    // Split each loop at the top. Paint the departure first so the approach
-    // passes in front at the crossing, including its kerbs and markings.
+    // Keep the whole loop in one path so the crest has no cap or seam.
     const runs=[];let run=null;
     function join(pts){
       if(!run){run=[];runs.push(run)}
@@ -78,14 +77,10 @@ const TrackArt=(()=>{
     }
     for(const sec of visible){
       if(sec.kind==='air'){run=null;continue}
-      if(sec.kind==='loop'){
-        const mid=Math.floor(sec.points.length/2);
-        join(sec.points.slice(0,mid+1));run=null;
-        join(sec.points.slice(mid));
-      }else join(sec.points);
+      join(sec.points);
     }
-    for(const centre of runs.reverse()){
-      if(centre.length<2)continue;
+    function drawRoad(centre){
+      if(centre.length<2)return;
       // The driving line is the top edge of the surface, so tyres meet the road.
       const pts=centre.map((p,i)=>{const n=normal(centre,i);return {x:p.x+n.x*48,y:p.y+n.y*48}});
       stroke(ctx,pts,120,'rgba(29,21,28,.32)',15);
@@ -119,6 +114,23 @@ const TrackArt=(()=>{
         }
         travelled+=len;
       }
+    }
+    for(const centre of runs)drawRoad(centre);
+    // Repaint only the near approach at the crossing. The clip stays well
+    // below the crest, leaving the continuous curve and its markings intact.
+    for(const sec of visible){
+      if(sec.kind!=='loop')continue;
+      const pts=sec.points,base=pts[0].y,top=Math.min(...pts.map(p=>p.y));
+      ctx.save();ctx.beginPath();
+      ctx.rect(Math.min(...pts.map(p=>p.x))-120,base-(base-top)*.36,
+        Math.max(...pts.map(p=>p.x))-Math.min(...pts.map(p=>p.x))+240,(base-top)*.36+125);
+      ctx.clip();clipLoopFront(ctx,sec);
+      const centre=runs.find(r=>r.includes(pts[1]));
+      if(centre){
+        const end=centre.indexOf(pts[Math.floor(pts.length*.4)]);
+        if(end>0)drawRoad(centre.slice(0,end+1));
+      }
+      ctx.restore();
     }
     // Roadside directional boards emphasise the changes in slope.
     for(const sec of visible){

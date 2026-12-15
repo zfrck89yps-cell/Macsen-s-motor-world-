@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.9';
+  const version='11.0.10';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -161,17 +161,8 @@
       });
       id('againBtn').onclick=()=>{engine.call('reset');MotorAudio.play()};
     }else{
-      function hold(button,start,stop){
-        const b=id(button),release=()=>{b.classList.remove('held');engine.call(stop)};
-        b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('held');engine.call(start)};
-        b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
-        b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();b.classList.add('held');engine.call(start)}};
-        b.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release()}};
-        b.onblur=release;
-      }
-      hold('accelerateBtn','accelerate','releaseAccelerator');
-      hold('brakeBtn','brake','releaseBrake');
-      for(const key of ['jump','roll','boost','horn'])id(key+'Btn').onclick=()=>engine.call(key);
+      for(const key of ['accelerate','brake','jump','roll','boost','horn'])
+        id(key+'Btn').onclick=()=>engine.call(key);
       id('coursesBtn').onclick=()=>go('courses');
       id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();engine.call('reset')};
     }
