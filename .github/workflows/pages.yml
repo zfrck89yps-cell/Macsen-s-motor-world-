@@ -19,12 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Prepare site
+      - name: Check and prepare site
         run: |
+          node --check game.js
+          node --check motor.js
+          node --check audio.js
+          node tests/check.cjs
           mkdir _site
-          cp index.html style.css art.js game.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          cp index.html style.css art.js audio.js motor.js game.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          cp -R assets vendor _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

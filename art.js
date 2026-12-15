@@ -18,7 +18,7 @@ const Art = (() => {
       '<circle cx="'+x+'" cy="'+y+'" r="'+r*.64+'" fill="#708a9e" stroke="#182d3c" stroke-width="4"/>'+spokes+
       '<circle cx="'+x+'" cy="'+y+'" r="'+r*.22+'" fill="#b9d5e3" stroke="#30485c" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="'+r*.07+'" fill="#536e82"/></g>';
   };
-  function vehicle(type=0,color=colors[0],id='v') {
+  function vehicle(type=0,color=colors[0],id='v',parts=false) {
     const dark=shade(color,.67), light=shade(color,1.2);
     const monster=type===3, rescue=type===2, truck=type===1 || monster;
     let body;
@@ -36,14 +36,18 @@ const Art = (() => {
     }
     const wheels=monster ? wheel(145,198,58,true)+wheel(481,198,58,true) : wheel(133,186,37)+wheel(488,186,37);
     const extra= monster ? '<path d="M145 176 L228 201 H410 L481 176" fill="none" stroke="#384c5b" stroke-width="13"/><path d="M183 157 L211 198 M440 157 L416 198" stroke="#f7c545" stroke-width="10"/><path d="M262 129 l-22 26 h41 l-13 23 47-40 h-39 l12-17z" fill="#ffe16a" stroke="#ba781d" stroke-width="3"/>' : '';
+    const gloss = truck
+      ? '<path d="M211 53 Q222 45 243 46 H347 Q365 46 378 61" fill="none" stroke="#fff" stroke-opacity=".48" stroke-width="5" stroke-linecap="round"/><path d="M439 118 L550 123 Q578 125 587 140 L448 134Z" fill="#fff" opacity=".17"/><path d="M56 119 H157" stroke="#fff" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>'
+      : '<path d="M211 51 Q224 40 247 41 H350 Q370 41 384 57" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/><path d="M445 113 L535 124 Q564 127 579 141 L451 129Z" fill="#fff" opacity=".2"/>';
+    const trim = '<path d="M54 169 H86 M183 169 H440 M531 169 H550" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round"/><path d="M563 159 l25 1 M564 165 l25 1" stroke="#334e60" stroke-width="3" stroke-linecap="round"/><path d="M225 61 L270 61 L227 96 H193Z M323 60 H345 L379 99 H343Z" fill="#fff" opacity=".16"/>';
     const siren=rescue ? '<rect x="250" y="22" width="91" height="18" rx="7" fill="#f4f7f7" stroke="#345063" stroke-width="4"/><rect x="254" y="17" width="37" height="17" rx="6" fill="#f45b46"/><rect x="299" y="17" width="37" height="17" rx="6" fill="#258ae8"/><path d="M316 132 h25 v-12 h13 v12 h24 v13 h-24 v15 h-13 v-15 h-25z" fill="#fff8df"/>' : '';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 265" aria-hidden="true"><defs>'+
       '<linearGradient id="'+id+'paint" x2=".2" y2="1"><stop stop-color="'+light+'"/><stop offset=".48" stop-color="'+color+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient>'+
       '<linearGradient id="'+id+'glass" x2=".8" y2="1"><stop stop-color="#d7f7ff"/><stop offset=".46" stop-color="#71c0dd"/><stop offset=".48" stop-color="#4d99bd"/><stop offset="1" stop-color="#397596"/></linearGradient></defs>'+
-      '<ellipse cx="318" cy="'+(monster?257:225)+'" rx="275" ry="10" fill="#183b59" opacity=".18"/>'+body+
+      (parts?'':'<ellipse cx="318" cy="'+(monster?257:225)+'" rx="275" ry="10" fill="#183b59" opacity=".18"/>')+body+
       '<path d="M44 151 l30 1 -4 14 H39z" fill="#ff8c54" stroke="'+dark+'" stroke-width="3"/>'+
       '<path d="M558 137 q25 3 32 18 l-35 -1z" fill="#fff2ac" stroke="#b98d40" stroke-width="3"/>'+
-      '<path d="M46 180 H89 M530 180 H595" stroke="#30485c" stroke-width="9" stroke-linecap="round"/>'+extra+wheels+siren+'</svg>';
+      '<path d="M46 180 H89 M530 180 H595" stroke="#30485c" stroke-width="9" stroke-linecap="round"/>'+gloss+trim+extra+(parts?'':wheels)+siren+'</svg>';
   }
   const cloud=(x,y,s=1)=>'<g transform="translate('+x+' '+y+') scale('+s+')" fill="#fff" opacity=".86"><path d="M0 29 Q0 14 17 14 Q24 -4 43 2 Q57 3 63 17 Q82 12 89 27 Q94 39 77 40 H12 Q0 40 0 29Z"/></g>';
   function washScene(){
@@ -98,5 +102,5 @@ const Art = (() => {
   };
   function icon(name){return '<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+(icons[name]||'')+'</svg>'}
   function badge(){return '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#f6ba36" stroke="#b87824" stroke-width="3"/><path d="M10 40 L18 38 L26 24 H45 L54 37 L62 40 V49 H10Z" fill="#f26148" stroke="#873c30" stroke-width="3" stroke-linejoin="round"/><path d="M27 27 H42 L48 37 H22Z" fill="#bdeaf4"/><circle cx="22" cy="49" r="7" fill="#29445a"/><circle cx="51" cy="49" r="7" fill="#29445a"/><circle cx="22" cy="49" r="3" fill="#c8e1ec"/><circle cx="51" cy="49" r="3" fill="#c8e1ec"/></svg>'}
-  return {colors,vehicle,washScene,trackScene,icon,badge};
+  return {colors,vehicle,wheel,washScene,trackScene,icon,badge};
 })();

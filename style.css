@@ -42,3 +42,11 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
 .dock{gap:clamp(5px,1vw,14px)}
 .dock .tool{min-width:clamp(48px,8vw,94px);padding:5px 6px}
 @media(max-width:700px){.dock .tool{min-width:48px;font-size:11px}.dock .tool svg{width:29px;height:29px}}
+.headerActions{display:flex;align-items:center;gap:10px}
+.gear{font-size:clamp(25px,4vw,42px);line-height:1;color:#42627a}
+.scene canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.sceneHint{z-index:1}
+.settings{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:clamp(20px,3vw,35px)}
+.settings p{margin:0}.settings small{font-size:16px;color:#42627a}
+@media(max-height:560px){.dock .tool{padding:2px 5px}.options{gap:5px}}
+.sizeChip i{display:block;border-radius:50%;background:#4d7e96}

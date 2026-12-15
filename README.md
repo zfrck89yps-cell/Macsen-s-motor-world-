@@ -1,30 +1,42 @@
 # Macsen’s Motor World
 
-A touch-first, offline-capable vehicle playground for iPad. Built with plain HTML, CSS, JavaScript and original SVG illustrations. No account, ads or external game assets are required to play.
+A landscape-first, touch-only vehicle playground for Macsen’s 8th-generation iPad. The game is built with **Phaser 3.90**, WebGL with Canvas fallback, Phaser’s integrated Matter.js physics, and Web Audio. All runtime code and artwork are hosted locally with the app.
 
-## Games
+## Car Wash
 
-- **Car Wash** — choose a car, pickup, rescue vehicle or monster truck. Tap, hold or rub with the sponge, brush, foam, water, dryer, polish, paint and mud tools. Pick a colour to repaint. Tap Again to restore the mud.
-- **Monster Track** — tap the track to drive, or use Jump and Roll. Choose a vehicle and colour. Ramps launch the truck automatically. There are no lives, timers or failure states.
+Choose a car, pickup, rescue vehicle or monster truck. Use the sponge, brush, foam, water, dryer, polish, paint and mud tools in any order. Tap, hold or rub with multiple fingers. Select a tool size and six paint colours. Wheels rotate during cleaning, rescue lights flash, and a clean vehicle triggers a celebration. Again restores the mud.
 
-## Implementation
+## Monster Track
 
-The first release uses original SVG artwork, native pointer events and a lightweight animation loop for ramps and stunts. It runs without a game-engine download or external assets. Multiple touches are supported in the wash bay.
+The truck drives automatically. Tap or hold to boost, swipe up to jump, swipe down to roll, or use the large buttons. The course includes ramps, a guided loop, a bridge, a tunnel, mud, crates and barrels. Obstacles break on contact. Matter.js simulates the chassis, wheels, suspension constraints and terrain. A guided loop and automatic recovery keep play moving even if the truck overturns. There are no lives, scores, timers or failure screens.
 
-## Run locally
+## Design and performance
 
-From this directory run `python3 -m http.server 8000` and open `http://localhost:8000`. Service workers require HTTPS or localhost.
+Original illustrated sprites are supplied as local WebP atlases with separate wheels. The scene uses parallax clouds, particles, subtle impact shake and layered synthesized sound. The renderer is capped at 1440 × 1080 pixels and targets 60 FPS. Actual frame rate depends on the device and needs measurement on the physical iPad. Sound can be muted, and grown-up settings show the version and update control.
+
+No ads, purchases, analytics or game accounts. The service worker precaches the game for offline use after an initial successful online load. iPad installation and offline play still require physical-device verification.
+
+## Run and test
+
+From the repository root:
+
+```sh
+node tests/check.cjs
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. Service workers require HTTPS or localhost. The test checks the assets and simulates the scenes with Matter.js. Browser rendering and real touch behaviour require a browser or device test.
+
+## Rebuild artwork
+
+The checked-in WebP assets are generated from the original vectors in `art.js`. To rebuild them, install Inkscape and Python Pillow, then run `python3 scripts/rasterize.py`. No build step is required to play.
 
 ## Publish
 
-The GitHub Pages workflow publishes the app from `main`. If Pages is not enabled automatically, open the repository's Settings → Pages and set Source to GitHub Actions, then rerun the workflow.
+The GitHub Actions workflow publishes `main` to GitHub Pages. In Settings → Pages, set Source to GitHub Actions once. Open the HTTPS game address in Safari on the iPad, then Share → Add to Home Screen. Open it once online to populate the cache.
 
-On the iPad, open the published HTTPS address in Safari, then choose Share → Add to Home Screen. Open it once while online to cache the game for offline use.
+For a release, increment the version in `game.js` and `sw.js`. The grown-up settings update button checks for and activates a waiting service worker.
 
-## Updating
+## Licences
 
-Change the version in `sw.js` whenever app files change. The service worker caches the full app for offline play. A waiting update can be activated by closing and reopening the app after the browser has checked for updates, or by sending `ACTIVATE_UPDATE` to the waiting worker.
-
-## Checks
-
-Run `node tests/smoke.cjs` to check the main navigation and interaction paths using a lightweight DOM simulation. Browser and physical iPad testing remain necessary for touch, audio, performance and offline installation.
+Phaser is distributed under the MIT licence in `vendor/LICENSE.txt`. The test-only Matter.js copy is MIT-licensed in `tests/MATTER-LICENSE.txt`.
