@@ -3,13 +3,18 @@
   const app=document.getElementById('app');
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
-  const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['dryer','Dryer'],['cloth','Polish'],['paint','Paint'],['mud','Mud']];
-  const version='3.3.0';
-  let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:1,effect:'dust'};
+  const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
+  const version='4.0.0';
+  let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:1,effect:'rainbow',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
-  const icon=(n)=>['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
-    ? '<img class="toolArt" alt="" src="./assets/icon-'+n+'.webp">' : Art.icon(n);
+  const icon=(n)=>extraIcon(n)||(['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
+    ? '<img class="toolArt" alt="" src="./assets/icon-'+n+'.webp">' : Art.icon(n));
+  function extraIcon(n){
+    if(n==='sticker')return '<svg class="toolArt" viewBox="0 0 64 64"><path d="m31 5 7 17 19 2-14 13 4 19-16-10-17 10 4-19L4 24l19-2Z" fill="#ffc83d" stroke="#a96b18" stroke-width="3" stroke-linejoin="round"/><path d="m29 13 4 11-12 2" fill="none" stroke="#fff0a3" stroke-width="4"/></svg>';
+    if(n==='wheels')return '<svg class="toolArt" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#273846" stroke="#142632" stroke-width="3"/><circle cx="32" cy="32" r="17" fill="#a9c0cf" stroke="#e9f6ff" stroke-width="3"/><path d="M32 16v32M17 27l30 10M22 45l20-26" stroke="#526b7d" stroke-width="5"/><circle cx="32" cy="32" r="6" fill="#e7f4fa"/></svg>';
+    return '';
+  }
   function soundButton(){return '<button class="round" id="soundBtn" aria-label="'+(MotorAudio.isEnabled()?'Mute sound':'Enable sound')+'">'+icon(MotorAudio.isEnabled()?'sound':'mute')+'</button>'}
   function header(){
     if(page==='home')return '<header class="top"><div class="brand">'+Art.badge()+'<span>Macsen’s Motor World</span></div><div class="headerActions"><button class="round" id="settingsBtn" aria-label="Grown-up settings"><span class="gear">⚙</span></button>'+soundButton()+'</div></header>';
@@ -65,12 +70,22 @@
     const el=id('options');if(!el)return;
     if(page==='track'){
       el.className='options trackOptions';
-      el.innerHTML='<div class="optionGroup" aria-label="Vehicle">'+[1,3].map(t=>'<button class="chip" data-type="'+t+'" aria-pressed="'+(state.type===t)+'">'+names[t]+'</button>').join('')+'</div>'+
+      el.innerHTML='<div class="optionGroup courseGroup" aria-label="Course">'+MotorCourses.themes.map((c,i)=>'<button class="chip" data-course="'+i+'" aria-pressed="'+(state.course===i)+'">'+c.name+'</button>').join('')+'</div><div class="optionGroup" aria-label="Vehicle">'+[1,3].map(t=>'<button class="chip" data-type="'+t+'" aria-pressed="'+(state.type===t)+'">'+names[t]+'</button>').join('')+'</div>'+
         '<div class="optionGroup effectGroup" aria-label="Special effects">'+effects.map(([key,label])=>'<button class="effectChoice" data-effect="'+key+'" aria-pressed="'+(state.effect===key)+'">'+effectIcon(key)+'<span>'+label+'</span></button>').join('')+'</div>';
       el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play();options(state)});
+      el.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{state.course=+b.dataset.course;MotorAudio.play();go('track')});
       el.querySelectorAll('[data-effect]').forEach(b=>b.onclick=()=>{
         state.effect=b.dataset.effect;Motor.call('setEffect');MotorAudio.play('clean');options(state);
       });
+      return;
+    }
+    el.className='options';
+    if(page==='wash'&&['sticker','wheels'].includes(state.tool)){
+      const stickers=['star','bolt','heart','smile','dino'],styles=['Chrome','Gold','Blue','Pink','Green','Purple','Red','Sport'];
+      el.innerHTML=state.tool==='sticker'?stickers.map(n=>'<button class="effectChoice" data-sticker="'+n+'" aria-pressed="'+((state.sticker||'star')===n)+'"><img class="effectArt" src="./assets/sticker-'+n+'.webp" alt=""><span>'+n+'</span></button>').join(''):
+        styles.map((n,i)=>'<button class="chip" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'">'+n+'</button>').join('');
+      el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;MotorAudio.play('sticker');options(state)});
+      el.querySelectorAll('[data-wheel]').forEach(b=>b.onclick=()=>{state.wheelStyle=+b.dataset.wheel;Motor.call('setWheels');options(state)});
       return;
     }
     if(page==='wash'&&state.tool!=='paint'){
@@ -91,22 +106,40 @@
   function play(){
     const state=page==='wash'?wash:track;
     const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):
-      '<button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button>';
-    app.innerHTML=header()+'<section class="play"><div class="scene" id="scene"><div class="sceneHint" id="hint">'+(page==='wash'?'Tap or rub the vehicle':'Tap, hold or swipe')+'</div></div><div class="options" id="options"></div><div class="dock">'+dock+
+      '<button class="tool boostBtn" id="boostBtn"><span class="boostSymbol">▶</span><span>Boost</span></button><button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button>';
+    app.innerHTML=header()+'<section class="play"><div class="scene" id="scene"><div class="sceneHint" id="hint">'+(page==='wash'?'Tap or rub the vehicle':'Tap, hold or swipe')+'</div>'+(page==='track'?'<div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div>':'')+'</div><div class="options" id="options"></div><div class="dock">'+dock+
       '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
     bindHeader();options(state);
-    const notify=s=>{if(id('hint'))id('hint').textContent=s};
-    Motor.mount(page,id('scene'),state,notify);
+    const notify=s=>{
+      if(id('hint'))id('hint').textContent=s;
+      if(page==='track'&&s==='Finished!'&&!id('finishCard')){
+        const card=document.createElement('div');card.id='finishCard';card.className='finishCard';
+        card.innerHTML='<strong>Finish!</strong><span>★ '+(track.score||0)+' stars</span><button id="raceAgain">Race again</button><button id="nextCourse">Next course</button>';
+        id('scene').appendChild(card);
+        id('raceAgain').onclick=()=>{card.remove();Motor.call('reset')};
+        id('nextCourse').onclick=()=>{track.course=(track.course+1)%3;go('track')};
+      }
+    };
+    const report=(pct,score,total)=>{
+      state.score=score;
+      if(id('raceFill'))id('raceFill').style.width=pct+'%';
+      if(id('raceScore'))id('raceScore').textContent='★ '+score+' / '+total;
+    };
+    Motor.mount(page,id('scene'),state,notify,report);
     if(page==='wash'){
       app.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
         state.tool=b.dataset.tool;app.querySelectorAll('[data-tool]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
-        notify({sponge:'Rub the mud',brush:'Brush the mud',foam:'Add foam',water:'Spray water',dryer:'Blow away bubbles',cloth:'Polish',paint:'Choose a colour',mud:'Add mud'}[state.tool]);
+        notify({sponge:'Rub the mud',brush:'Brush the mud',foam:'Add foam',water:'Spray water',sticker:'Pick a sticker and tap the car',wheels:'Choose wheels',paint:'Paint the panels',mud:'Add mud'}[state.tool]);
         MotorAudio.play();options(state);
       });
       id('againBtn').onclick=()=>{Motor.call('reset');MotorAudio.play()};
     }else{
+      const boost=id('boostBtn');
+      boost.onpointerdown=e=>{e.preventDefault();boost.setPointerCapture(e.pointerId);Motor.call('holdBoost')};
+      boost.onpointerup=boost.onpointercancel=boost.onlostpointercapture=()=>Motor.call('releaseBoost');
+      boost.onclick=e=>{if(e.detail===0)Motor.call('boost')};
       id('jumpBtn').onclick=()=>Motor.call('jump');id('rollBtn').onclick=()=>Motor.call('roll');
-      id('againBtn').onclick=()=>go('track');
+      id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();Motor.call('reset')};
     }
   }
   function go(next){

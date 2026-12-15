@@ -4,32 +4,30 @@ A landscape-first, touch-only vehicle playground for Macsen’s 8th-generation i
 
 ## Car Wash
 
-Choose a car, pickup, rescue vehicle or monster truck. Use the sponge, brush, foam, water, dryer, polish, paint and mud tools in any order. Tap, hold or rub with multiple fingers. Select a tool size and six paint colours. Paint directly onto the body with the brush. Wheels rotate during cleaning, rescue lights flash, and a clean vehicle triggers a celebration. Again restores the mud.
+Choose a car, pickup, rescue vehicle or monster truck. Rub the textured mud with the sponge, brush or water. Mud thins gradually as you work. Tap the wash brushes to spin them. Paint with six colours on the body panels or wheel hubs, add stickers, and choose from eight wheel styles. Tap the front, middle or rear with the sponge for engine, horn or exhaust sounds.
 
 ## Monster Track
 
-The truck drives automatically. Tap or hold to boost, swipe up to jump, swipe down to roll, or use the large buttons. The course includes ramps, a guided loop, a bridge, a tunnel, mud, crates and barrels. Obstacles break on contact. Matter.js simulates the chassis, wheels, suspension constraints and terrain. A guided loop and automatic recovery keep play moving even if the truck overturns. Choose Dust, Rainbow, Bubbles, Stars or Glow for a continuous trail. Selecting an effect also gives an immediate burst. There are no lives, scores, timers or failure screens.
+Choose Green Hills, Canyon or Snow Peaks. Each course has its own layout, jumps, loops, stars and a finish line. Hold Boost or touch the track to speed up, swipe up to jump and down to roll, or use the buttons. Collect stars along the way. The truck follows a continuous arcade path, so restarting always begins moving. Choose a trail effect while driving.
 
 ## Design and performance
 
-Rendered vehicle and environment artwork is supplied as local WebP atlases with separate wheels. The scene uses particles, subtle impact shake and layered synthesized sound. The renderer is capped at 1440 × 1080 pixels and targets 60 FPS. Actual frame rate depends on the device and needs measurement on the physical iPad. Sound can be muted, and grown-up settings show the version and update control.
+Phaser 3 renders the game with WebGL and Canvas fallback. The track uses sampled arcade paths with explicit jump and loop sections. Vehicle artwork, panel masks, wheels, mud, backgrounds and original audio samples are local assets. The renderer is capped at 1440 × 1080 pixels. Physical iPad performance and touch behaviour still need device testing.
 
-No ads, purchases, analytics or game accounts. The service worker precaches the game for offline use after an initial successful online load. iPad installation and offline play still require physical-device verification.
+No ads, purchases, analytics or game accounts. The service worker precaches the game for offline use after an initial successful online load.
 
 ## Run and test
-
-From the repository root:
 
 ```sh
 node tests/check.cjs
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000`. Service workers require HTTPS or localhost. The test checks the assets and simulates the scenes with Matter.js. Browser rendering and real touch behaviour require a browser or device test.
+Open `http://localhost:8000`. Tests exercise wash controls with a rendering adapter and simulate all three course finishes and restarts. Real touch behaviour requires a device test.
 
-## Rebuild artwork
+## Rebuild assets
 
-The checked-in WebP assets are ready to use. To regenerate them from the original rendered PNGs, install Pillow and numpy, then run `python3 scripts/prepare-art.py /path/to/generated_images`. The script expects the original image filenames containing the IDs listed in its vehicle and environment definitions. No build step is required to play.
+The checked-in assets are ready to use. With Pillow and numpy installed, use `scripts/prepare-art.py` with the original rendered PNG directory, then `scripts/prepare-v4.py`, `scripts/prepare-coats.py` and `scripts/prepare-audio.py` to rebuild the derived artwork and sounds. The new course backgrounds are included as WebP files.
 
 ## Publish
 
@@ -39,4 +37,4 @@ For a release, increment the version in `game.js` and `sw.js`. The grown-up sett
 
 ## Licences
 
-Phaser is distributed under the MIT licence in `vendor/LICENSE.txt`. The test-only Matter.js copy is MIT-licensed in `tests/MATTER-LICENSE.txt`.
+Phaser is distributed under the MIT licence in `vendor/LICENSE.txt`. The retained test-only Matter.js copy is MIT-licensed in `tests/MATTER-LICENSE.txt`.

@@ -1,100 +1,76 @@
-// Exercise scene logic with real Matter.js and a minimal rendering adapter.
+// Exercise course progression, scene controls, and the shipped assets.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const M=require('./matter.min.js'),root=path.resolve(__dirname,'..');
-function display(){
-  const d={list:[],active:true,add(v){this.list.push(...(Array.isArray(v)?v:[v]));return this},destroy(){this.active=false}};
-  const proxy=new Proxy(d,{get(o,k){if(k in o)return o[k];return (...args)=>proxy}});return proxy;
-}
-function eventTarget(){
+const root=path.resolve(__dirname,'..'),courses=require('../courses.js');
+function target(){
   const listeners=new Map();
-  return {
-    addEventListener(n,f){if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f)},
+  return {addEventListener(n,f){if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f)},
     removeEventListener(n,f){listeners.get(n)?.delete(f)},
-    emit(n,props={}){for(const f of listeners.get(n)||[])f({cancelable:true,preventDefault(){},...props})},
-    getBoundingClientRect(){return {left:0,top:0,width:1024,height:600}},
-    setPointerCapture(){}
-  };
+    emit(n,p={}){for(const f of listeners.get(n)||[])f({cancelable:true,preventDefault(){},...p})},
+    getBoundingClientRect(){return {left:0,top:0,width:1024,height:600}},setPointerCapture(){}};
 }
-const fakeWindow=Object.assign(eventTarget(),{devicePixelRatio:1,PointerEvent:function(){}});
+function context(){
+  return new Proxy({getImageData(){const data=new Uint8ClampedArray(945*600*4);data.fill(255);return {data}},
+    createRadialGradient(){return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:(()=>{})}});
+}
+function canvas(){const ctx=context();return {getContext:()=>ctx}}
+// Chainable rendering adapter.
+function object(){
+  let proxy;const o={x:0,y:0,active:true,list:[],add(v){this.list.push(...(Array.isArray(v)?v:[v]));return this},
+    setPosition(x,y){this.x=x;this.y=y;return proxy},setVisible(v){this.visible=v;return proxy},
+    setRotation(r){this.rotation=r;return proxy},destroy(){this.active=false}};
+  proxy=new Proxy(o,{get(o,k){return k in o?o[k]:(()=>proxy)}});return proxy;
+}
+const win=Object.assign(target(),{devicePixelRatio:1,PointerEvent:function(){}});
 class Scene{
   constructor(){
-    this.sys={game:{canvas:eventTarget()}};
-    const engine=M.Engine.create(),world=engine.world;
-    this.engine=engine;
-    this.matter={
-      add:{
-        rectangle:(...a)=>{const b=M.Bodies.rectangle(...a);M.Composite.add(world,b);return b},
-        circle:(...a)=>{const b=M.Bodies.circle(...a);M.Composite.add(world,b);return b},
-        constraint:(a,b,length,stiffness,o)=>{const c=M.Constraint.create({...o,bodyA:a,bodyB:b,length,stiffness});M.Composite.add(world,c);return c}
-      },
-      world:{remove:b=>M.Composite.remove(world,b),on:(name,fn)=>M.Events.on(engine,name==='collisionstart'?'collisionStart':name,fn)}
-    };
-    this.add=new Proxy({},{get:()=>()=>display()});
-    this.input={addPointer(){},on(){}};
-    this.scale={width:1024,height:600,on(){}};
-    const cam={setBackgroundColor(){return this},setViewport(){return this},setZoom(){return this},centerOn(){return this},shake(){},getWorldPoint:(x,y)=>({x,y})};
+    this.sys={game:{canvas:target()}};this.add=new Proxy({},{get:()=>()=>object()});
+    this.input={addPointer(){}};this.scale={width:1024,height:600,on(){}};
+    const cam={zoom:1,setBackgroundColor(){return this},setViewport(){return this},setZoom(z){this.zoom=z;return this},
+      centerOn(){return this},getWorldPoint:(x,y)=>({x,y})};
     this.cameras={main:cam};this.events={once(){}};this.time={now:0};
+    this.textures={createCanvas(){return {context:context(),refresh(){}}},
+      get(){return {get(){return {source:{image:{}},cutX:0,cutY:0,cutWidth:945,cutHeight:600}}}}};
   }
 }
-const Phaser={Scene,Physics:{Matter:{Matter:M}},Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
+const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const audio={play(){},layers(){},stop(){},unlock(){}};
-const ctx=vm.createContext({Phaser,MotorAudio:audio,window:fakeWindow,Math,Map,console});
+const ctx=vm.createContext({Phaser,MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
 vm.runInContext(fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
-const wash=new Wash({type:3,color:1,tool:'sponge',size:1},()=>{});
-wash.create();
-const pointer=(canvas,event,id,x,y)=>canvas.emit(event,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
+const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
+const wash=new Wash({type:0,color:0,tool:'sponge',size:1},()=>{});wash.create();
 const wc=wash.sys.game.canvas;
-let samples=0;const apply=wash.apply.bind(wash);wash.apply=(...args)=>{samples++;return apply(...args)};
-pointer(wc,'pointerdown',1,250,320);
-pointer(wc,'pointermove',1,750,320);
-assert.ok(samples>15,'fast wash swipes interpolate along the stroke');
-pointer(wc,'pointercancel',1,750,320);
-assert.equal(wash.activeTouches.size,0,'cancel releases the wash pointer');
-wash.apply=apply;
-for(let x=160;x<840;x+=15)for(let y=30;y<450;y+=15)wash.apply({id:1,x,y});
-assert.ok(wash.finished,'wash can be completed by rubbing');
-wash.state.tool='mud';wash.apply({id:1,x:500,y:350});assert.equal(wash.finished,false);
-wash.state.tool='foam';wash.apply({id:1,x:500,y:350});assert.ok(wash.foam.length);
-wash.state.tool='dryer';wash.apply({id:1,x:500,y:350});
-wash.state.tool='paint';wash.apply({id:1,x:500,y:350});
-const track=new Track({type:3,color:1},()=>{});track.create();
-const tc=track.sys.game.canvas;
-pointer(tc,'pointerdown',2,400,350);pointer(tc,'pointermove',2,400,300);
-assert.ok(track.chassis.velocity.y<0,'swiping up jumps');
-pointer(tc,'pointerup',2,400,300);
-pointer(tc,'pointerdown',3,400,300);pointer(tc,'pointerup',3,400,350);
-assert.ok(track.rollTime>0,'swiping down on release rolls');
-pointer(tc,'pointerdown',4,300,300);pointer(tc,'pointermove',4,360,300);
-assert.ok(track.boostTime>=2,'horizontal swipe boosts');
-pointer(tc,'pointercancel',4,360,300);
-assert.equal(track.activeTouches.size,0,'cancel releases track pointer');
-track.reset();
-for(const effect of ['dust','rainbow','bubbles','stars','glow']){
-  track.state.effect=effect;track.particles=[];track.setEffect();
-  assert.equal(track.particles.length,28);
-  assert.ok(track.particles.every(p=>p.effect===effect),'selected effect is emitted');
-  if(effect==='rainbow')assert.equal(new Set(track.particles.map(p=>p.color)).size,6);
+pointer(wc,'pointerdown',1,300,330);pointer(wc,'pointermove',1,700,330);
+assert.equal(wash.mudDirty,true);pointer(wc,'pointerup',1,700,330);
+wash.state.tool='paint';wash.paintAt(300,260);assert.equal(wash.paintDirty,true);
+wash.state.tool='sticker';wash.state.sticker='star';pointer(wc,'pointerdown',2,400,330);
+assert.equal(wash.stickers.length,1);pointer(wc,'pointerup',2,400,330);
+wash.state.wheelStyle=7;wash.setWheels();assert.equal(wash.state.wheelStyles[0],7);
+pointer(wc,'pointerdown',3,100,250);assert.ok(wash.brushes[0].speed>0);pointer(wc,'pointercancel',3,100,250);
+for(let theme=0;theme<3;theme++){
+  const c=courses.build(theme);
+  assert.ok(c.finish>3000&&c.finish<c.length);
+  assert.ok(c.sections.some(s=>s.kind==='loop')&&c.sections.filter(s=>s.kind==='air').length>=3);
+  for(let d=0;d<c.finish;d+=20){const p=c.at(d);assert.ok(Number.isFinite(p.x+p.y+p.angle))}
+  let messages=[],progress=0;
+  const track=new Track({type:3,color:1,course:theme,effect:'rainbow'},s=>messages.push(s),p=>progress=p);
+  track.create();const tc=track.sys.game.canvas;
+  pointer(tc,'pointerdown',1,400,300);pointer(tc,'pointerup',1,400,250);
+  assert.ok(track.jumpTime>0,'swipe jumps');
+  track.roll();assert.ok(track.rollTime>0);
+  track.setEffect();assert.ok(track.particles.some(p=>p.effect==='rainbow'));
+  for(let f=0;f<2000&&!track.done;f++){track.time.now=f*16.667;track.update(f*16.667,16.667)}
+  assert.ok(track.done&&messages.includes('Finished!')&&progress===100,'course finishes');
+  track.reset();assert.equal(track.distance,0);assert.equal(track.done,false);
+  for(let f=0;f<20;f++)track.update(f*16.667,16.667);
+  assert.ok(track.distance>0,'restart moves immediately');
 }
-track.state.effect='dust';
-let sawLoop=false,crushed=false;
-for(let i=0;i<5000;i++){
-  M.Engine.update(track.engine,1000/60);
-  track.update(i*1000/60,1000/60);
-  if(track.guide)sawLoop=true;
-  if(track.obstacles.some(p=>p.dead))crushed=true;
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+for(let t=0;t<4;t++){
+  for(const n of ['coat-'+t,'panels-'+t,...Array.from({length:7},(_,i)=>'rim-'+t+'-'+(i+1))])
+    assert.ok(fs.existsSync(path.join(root,'assets',n+'.webp')),n);
 }
-assert.ok(track.chassis.position.x>2200,'automatic driving crosses a full course');
-assert.ok(sawLoop,'loop is reachable');
-assert.ok(crushed,'obstacles can be crushed');
-for(const b of [track.chassis,...track.wheels])assert.ok(Number.isFinite(b.position.x)&&Number.isFinite(b.position.y));
-const distance=Math.round(track.chassis.position.x);
-track.jump();track.roll();track.reset();
-const assets=fs.readdirSync(path.join(root,'assets'));
-for(const n of ['wash','landscape','soil','mud-0','mud-1','mud-2','prop-crate','prop-barrel','preview-wash','preview-track',...Array.from({length:4},(_,i)=>'body-'+i),...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),'icon-sponge','icon-brush','icon-foam','icon-water','icon-dryer','icon-cloth','icon-paint','icon-mud']){
-  assert.ok(assets.includes(n+'.webp'),n+' exists');
-  const buf=fs.readFileSync(path.join(root,'assets',n+'.webp'));
-  assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.toString('ascii',8,12),'WEBP');
-}
-assert.ok(fs.statSync(path.join(root,'vendor/phaser.min.js')).size>1000000);
-console.log('Scene, physics and asset checks passed', {distance});
+for(const n of ['engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush'])
+  assert.ok(fs.existsSync(path.join(root,'sounds',n+'.wav')),n);
+assert.ok(sw.includes('courses.js'));
+console.log('Wash interactions, three courses, finish/restart, and assets passed');
