@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img" aria-labelledby="title">
+<title id="title">Macsen’s Motor World</title>
+<defs>
+ <linearGradient id="shield" x2=".15" y2="1"><stop stop-color="#287bb2"/><stop offset=".52" stop-color="#175384"/><stop offset="1" stop-color="#102e56"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff6a9"/><stop offset=".38" stop-color="#ffdd48"/><stop offset="1" stop-color="#ff9a19"/></linearGradient>
+ <linearGradient id="white" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d0f0ff"/></linearGradient>
+ <pattern id="check" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f7fbff"/><path d="M0 0h12v12H0zM12 12h12v12H12z" fill="#193957"/></pattern>
+ <filter id="shadow" x="-15%" y="-20%" width="130%" height="150%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<!-- Racing flags behind the badge -->
+<g stroke="#12365a" stroke-width="6" stroke-linejoin="round">
+ <path d="M92 41q37-12 79 8l-14 48q-39-20-78-5z" fill="url(#check)"/>
+ <path d="M548 41q-37-12-79 8l14 48q39-20 78-5z" fill="url(#check)"/>
+</g>
+<path d="M89 39l-23 79m485-79 23 79" stroke="#153858" stroke-width="7" stroke-linecap="round"/>
+<path d="M126 47Q320 15 514 47l-13 91q-42 50-181 76-139-26-181-76z" fill="#102b49" opacity=".35" filter="url(#shadow)" transform="translate(0 7)"/>
+<path d="M126 47Q320 15 514 47l-13 91q-42 50-181 76-139-26-181-76z" fill="url(#shield)" stroke="#103153" stroke-width="9" stroke-linejoin="round"/>
+<path d="M139 54Q320 25 501 54l-12 79q-43 44-169 69-126-25-169-69z" fill="none" stroke="#ffd248" stroke-width="4"/>
+<!-- Speed lines and wheel at the base -->
+<g fill="none" stroke="#68c9f3" stroke-width="4" stroke-linecap="round" opacity=".8">
+ <path d="M161 64l46-7m-49 17 34-5m290-5-46-7m49 17-34-5"/>
+</g>
+<circle cx="320" cy="183" r="19" fill="#172f49" stroke="#83acc1" stroke-width="3"/>
+<circle cx="320" cy="183" r="10" fill="#c3e3ef" stroke="#517b95" stroke-width="3"/>
+<g font-family="Arial Rounded MT Bold,Trebuchet MS,Arial,sans-serif" font-weight="900" text-anchor="middle" stroke-linejoin="round" paint-order="stroke fill">
+ <text x="320" y="69" font-size="32" font-style="italic" fill="url(#white)" stroke="#103153" stroke-width="7">Macsen’s</text>
+</g>
+<!-- Main lettering sits on a shaped racing banner -->
+<path d="M69 86q251-18 502 0l-15 64q-236-17-472 0z" fill="#102d4e" stroke="#102d4e" stroke-width="7" stroke-linejoin="round" transform="translate(0 5)"/>
+<path d="M69 86q251-18 502 0l-15 64q-236-17-472 0z" fill="url(#gold)" stroke="#12365a" stroke-width="6" stroke-linejoin="round"/>
+<path d="M87 92q233-15 466 0" fill="none" stroke="#fff3a3" stroke-width="3" stroke-linecap="round"/>
+<text x="320" y="131" font-family="Arial Rounded MT Bold,Trebuchet MS,Arial,sans-serif" font-size="53" font-weight="900" font-style="italic" letter-spacing="-2" text-anchor="middle" fill="#143858" stroke="#143858" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">Motor World</text>
+</svg>

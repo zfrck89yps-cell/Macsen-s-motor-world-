@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='8.0.0';
+  const version='9.0.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -16,10 +16,17 @@
     return '';
   }
   function soundButton(){return '<button class="round" id="soundBtn" aria-label="'+(MotorAudio.isEnabled()?'Mute sound':'Enable sound')+'">'+icon(MotorAudio.isEnabled()?'sound':'mute')+'</button>'}
+  function floatingControls(home=false){
+    return '<div class="floatingControls">'+(home?'<button class="round" id="settingsBtn" aria-label="Grown-up settings"><span class="gear">⚙</span></button>':'<button class="round" id="homeBtn" aria-label="Home">'+icon('home')+'</button>')+soundButton()+'</div>';
+  }
   function header(){
-    if(page==='home')return '<header class="top"><div class="brand">'+Art.badge()+'<span>Macsen’s Motor World</span></div><div class="headerActions"><button class="round" id="settingsBtn" aria-label="Grown-up settings"><span class="gear">⚙</span></button>'+soundButton()+'</div></header>';
     if(page==='wash')return '<header class="washHeader"><button class="round" id="homeBtn" aria-label="Home">'+icon('home')+'</button>'+soundButton()+'</header>';
-    return '<header class="top"><button class="round" id="homeBtn" aria-label="Home">'+icon('home')+'</button><div class="brand"><span>'+(page==='wash'?'Car Wash':'Monster Track')+'</span></div>'+soundButton()+'</header>';
+    return '<header class="washHeader trackHeader"><button class="round" id="homeBtn" aria-label="Home">'+icon('home')+'</button>'+soundButton()+'</header>';
+  }
+  function gameBadge(kind){
+    const wash='<g fill="#e1faff" stroke="#1686b4" stroke-width="2.5"><circle cx="19" cy="31" r="10"/><circle cx="34" cy="19" r="12"/><circle cx="46" cy="37" r="11"/><circle cx="27" cy="46" r="8"/></g><g fill="white"><circle cx="30" cy="15" r="3"/><circle cx="42" cy="33" r="3"/></g>';
+    const race='<path d="M15 53 24 10" stroke="#163b58" stroke-width="5" stroke-linecap="round"/><path d="M24 12q13-7 29 2l-5 27q-15-9-29-1z" fill="#fff" stroke="#163b58" stroke-width="3" stroke-linejoin="round"/><path d="m25 13 9-2-2 8-9 2zm17 0 10 2-2 8-10-3zm-10 6 9 1-2 9-9-2zm-12 10 10-2-2 9-9 3zm19 0 10 3-2 8-10-3z" fill="#163b58"/>';
+    return '<span class="gameBadge" aria-hidden="true"><svg viewBox="0 0 64 64">'+(kind==='wash'?wash:race)+'</svg></span>';
   }
   function bindHeader(){
     id('soundBtn').onclick=()=>{
@@ -31,15 +38,16 @@
     if(id('settingsBtn'))id('settingsBtn').onclick=settings;
   }
   function home(){
-    app.innerHTML=header()+'<section class="home"><h1>Choose a game</h1><div class="cards">'+
-      '<button class="tile" id="washTile"><span class="art"><img alt="" src="./assets/preview-wash.webp"></span><strong>Car Wash</strong></button>'+
-      '<button class="tile" id="trackTile"><span class="art"><img alt="" src="./assets/preview-track.webp"></span><strong>Monster Track</strong></button></div><div class="parentUpdate">Version '+version+'</div></section>';
+    app.innerHTML=floatingControls(true)+'<section class="homeMenu" aria-label="Games">'+
+      '<div class="menuLogo"><img src="./assets/motor-world-logo.svg" alt="Macsen’s Motor World"></div>'+
+      '<div class="cards">'+
+      '<button class="tile washTile" id="washTile" aria-label="Car Wash"><span class="art"><img alt="" src="./assets/menu-wash-v9.webp"></span>'+gameBadge('wash')+'</button>'+
+      '<button class="tile trackTile" id="trackTile" aria-label="Monster Track"><span class="art"><img alt="" src="./assets/menu-track-v9.webp"></span>'+gameBadge('track')+'</button></div></section>';
     bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('wash')};id('trackTile').onclick=()=>{MotorAudio.play();go('courses')};
   }
   function courseMenu(){
-    app.innerHTML='<header class="top"><button class="round" id="homeBtn" aria-label="Home">'+icon('home')+'</button><div class="brand">Choose a course</div>'+soundButton()+'</header>'+
-      '<section class="courseMenu"><div class="courseCards">'+MotorCourses.themes.map((t,i)=>
-        '<button class="courseCard" data-course="'+i+'"><img src="./assets/preview-course-'+i+'.webp" alt=""><strong>'+t.name+'</strong></button>').join('')+'</div></section>';
+    app.innerHTML=floatingControls()+'<section class="courseMenu" aria-label="Monster Track courses"><div class="courseCards">'+MotorCourses.themes.map((t,i)=>
+        '<button class="courseCard" data-course="'+i+'" aria-label="'+t.name+'"><img src="./assets/preview-course-'+i+'.webp" alt=""></button>').join('')+'</div></section>';
     bindHeader();
     app.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{track.course=+b.dataset.course;MotorAudio.play();go('track')});
   }
@@ -129,7 +137,7 @@
     const state=page==='wash'?wash:track;
     const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):
       '<button class="tool boostBtn" id="boostBtn"><span class="boostSymbol">▶</span><span>Boost</span></button><button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button><button class="smallAction" id="coursesBtn">Courses</button>';
-    app.innerHTML=header()+'<section class="play '+(page==='wash'?'washPlay':'')+'"><div class="scene" id="scene"><div class="sceneHint" id="hint">'+(page==='wash'?'Tap or rub the vehicle':'Tap, hold or swipe')+'</div>'+(page==='track'?'<div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div>':'')+'</div><div class="options" id="options"></div><div class="dock">'+dock+
+    app.innerHTML=header()+'<section class="play '+(page==='wash'?'washPlay':'')+'"><div class="scene" id="scene">'+(page==='wash'?'<div class="sceneHint" id="hint">Tap or rub the vehicle</div>':'')+''+(page==='track'?'<div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div>':'')+'</div><div class="options" id="options"></div><div class="dock">'+dock+
       '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
     bindHeader();options(state);
     const notify=s=>{
@@ -188,7 +196,7 @@
       try{await ensureEngine()}catch(_){loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
       loading.remove();navigating=false;
     }
-    if(typeof Motor!=='undefined')Motor.destroy();page=next;
+    if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':'';
     if(next==='home')home();else if(next==='courses')courseMenu();else play();
   }
   document.addEventListener('pointerdown',()=>MotorAudio.unlock(),{passive:true});

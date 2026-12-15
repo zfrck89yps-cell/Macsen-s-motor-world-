@@ -94,3 +94,57 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
 .courseCard strong{font-size:clamp(14px,2.2vw,28px);padding:7px}
 @media(orientation:portrait){.courseCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sceneLoading{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#b8e9ef;color:#254b65;font-weight:900;font-size:clamp(20px,3vw,36px)}
+
+/* Illustrated home menu */
+#app.homeScreen,#app.courseScreen{
+  background:#66b9da url("./assets/menu-backdrop.svg") center bottom / cover no-repeat;
+}
+.floatingControls{
+  position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+  display:flex;align-items:center;gap:10px;
+}
+.courseScreen .floatingControls{left:max(12px,env(safe-area-inset-left));right:10px;justify-content:space-between;pointer-events:none}
+.courseScreen .floatingControls button{pointer-events:auto}
+.homeMenu{
+  flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(8px,2vh,24px);padding:clamp(12px,2.5vw,32px);overflow:auto;
+}
+.menuLogo{width:min(49vw,520px);flex:none;line-height:0;filter:drop-shadow(0 5px 3px #163e6255)}
+.menuLogo img{width:100%;height:auto;display:block}
+.homeMenu .cards{max-width:1100px;gap:clamp(14px,2.7vw,34px);padding:0 4px}
+.homeMenu .tile{
+  position:relative;display:block;min-width:0;padding:5px;overflow:visible;
+  border:3px solid #123e62;border-radius:clamp(18px,2.7vw,34px);
+  background:linear-gradient(145deg,#fff4a9,#ffbb37 60%,#ed8b23);
+  box-shadow:0 5px 0 #184b6b,0 10px 0 #1f6380aa,0 15px 24px #124b6c55;
+}
+.homeMenu .trackTile{background:linear-gradient(145deg,#c4f6ff,#39bce9 60%,#1689bf)}
+.homeMenu .tile .art{aspect-ratio:1000/560;border-radius:clamp(11px,2vw,25px);overflow:hidden}
+.homeMenu .tile .art img{width:100%;height:100%;object-fit:cover;display:block}
+.gameBadge{
+  position:absolute;bottom:9px;right:10px;width:clamp(40px,6.5vw,78px);height:clamp(40px,6.5vw,78px);
+  display:grid;place-items:center;border-radius:50%;border:3px solid #fff5cb;
+  background:linear-gradient(#fff2a6,#ffc04b);box-shadow:0 3px 0 #16496a88,0 3px 8px #173c5355;
+}
+.trackTile .gameBadge{background:linear-gradient(#e6fbff,#70d2f1)}
+.gameBadge svg{width:75%;height:75%}
+.homeMenu .tile:active{transform:translateY(4px);box-shadow:0 3px 0 #184b6b}
+.courseScreen .courseMenu{padding:clamp(62px,9vh,95px) clamp(12px,3vw,36px) 22px}
+.courseScreen .courseCard{padding:4px;border:3px solid #16496a;background:#ffce55;box-shadow:0 5px 0 #1a5974,0 9px 14px #1a597455}
+.courseScreen .courseCard img{border-radius:12px}
+.trackScreen .trackHeader{top:max(8px,env(safe-area-inset-top))}
+.trackScreen .raceStatus{
+  top:auto;left:50%;bottom:9px;transform:translateX(-50%);
+  width:clamp(120px,24vw,270px);padding:4px 9px;border-radius:18px;
+  background:#fff9dfcc;border:2px solid #547b8c;
+}
+@media(orientation:portrait){
+  .homeMenu .cards{grid-template-columns:minmax(0,1fr);max-width:min(70vw,500px)}
+  .menuLogo{width:min(72vw,480px)}
+}
+@media(orientation:landscape) and (max-height:560px){
+  .homeMenu{gap:6px;padding:5px 20px 15px}
+  .menuLogo{width:min(32vw,340px)}
+  .homeMenu .cards{max-width:850px}
+  .floatingControls .round{width:40px;height:40px}
+}
