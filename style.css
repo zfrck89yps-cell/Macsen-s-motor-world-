@@ -82,3 +82,14 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
 .boostBtn{touch-action:none}
 [data-sticker] span{text-transform:capitalize}
 @media(max-height:560px){.raceStatus{top:5px;left:5px}.trackOptions{gap:5px}.courseGroup .chip{padding:3px 7px}}
+/* The wash fills the play area. Floating controls leave the nozzles exposed. */
+.washHeader{position:absolute;top:max(8px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
+.washHeader button{pointer-events:auto;width:clamp(38px,5vw,58px);height:clamp(38px,5vw,58px);opacity:.94}
+.washPlay .sceneHint{display:none}
+.scene canvas{-webkit-user-drag:none;user-select:none}
+.courseMenu{flex:1;min-height:0;overflow:auto;padding:clamp(10px,2vw,25px);display:flex;align-items:center}
+.courseCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,24px);width:100%;max-width:1200px;margin:auto}
+.courseCard{overflow:hidden;min-width:0;border:3px solid #fff8df;border-radius:20px;background:linear-gradient(#fffdf2,#ffe4a5);box-shadow:0 5px 0 #7696a2;display:flex;flex-direction:column;padding:0;font-weight:900}
+.courseCard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.courseCard strong{font-size:clamp(14px,2.2vw,28px);padding:7px}
+@media(orientation:portrait){.courseCards{grid-template-columns:repeat(2,minmax(0,1fr))}}

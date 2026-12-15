@@ -1,7 +1,7 @@
 /* Original sampled sounds, loaded locally after the first user gesture. */
 const MotorAudio=(()=>{
   let ctx,master,enabled=true,loading=false,engine,toolLoop,toolName='';
-  const buffers={},names=['engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush'];
+  const buffers={},names=['engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush','steam'];
   function stopLoop(v){if(v){try{v.source.stop()}catch(_){}v.source.disconnect();v.gain.disconnect()}}
   function voice(name,volume=1,loop=false,rate=1){
     if(!ctx||!buffers[name]||!enabled)return null;

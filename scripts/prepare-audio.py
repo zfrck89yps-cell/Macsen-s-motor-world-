@@ -28,3 +28,6 @@ for name,n in [('water',1),('brush',1),('foam',1),('sponge',1),('wheel',.28),('s
  elif name=='land':x=(noise(t,9)*.55+.35*np.sin(2*np.pi*(85*t-40*t*t)))*np.exp(-t*10)
  else:x=noise(t,7)*np.exp(-t*7)
  save(name,x*e)
+
+t=time(1.2);e=np.minimum(1,t*15)*np.minimum(1,(1.2-t)*9)
+save('steam',noise(t,5)*e*(.8+.2*np.sin(2*np.pi*12*t)))

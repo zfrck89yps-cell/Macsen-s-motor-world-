@@ -11,21 +11,25 @@ def noise(w,h,scale):
  return np.asarray(a.resize((w,h),Image.Resampling.BICUBIC)).astype(float)/255
 # Bounds in the 630 x 400 vehicle coordinate space.
 polys=[
- [(15,189),(78,178),(158,133),(218,121),(335,121),(380,137),(440,194),(551,201),(608,225),(615,291),(605,335),(25,337),(15,300)],
- [(15,182),(251,179),(262,108),(295,96),(396,98),(436,180),(565,185),(608,213),(615,304),(593,330),(18,332)],
- [(15,163),(29,101),(89,86),(337,85),(360,103),(409,97),(451,113),(488,184),(585,205),(613,248),(615,325),(15,330)],
- [(95,185),(211,179),(252,86),(302,69),(400,70),(440,118),(490,145),(532,170),(535,234),(515,265),(97,264)]
+ [(12,181),(79,170),(143,128),(190,115),(335,116),(383,132),(444,184),(550,190),(610,217),(620,292),(610,340),(18,340)],
+ [(12,175),(247,172),(258,102),(293,92),(397,93),(440,174),(565,177),(612,205),(620,310),(595,338),(12,338)],
+ [(12,151),(30,128),(340,128),(361,111),(403,105),(455,116),(490,177),(585,196),(618,242),(620,334),(12,338)],
+ [(95,125),(208,118),(245,67),(302,48),(400,49),(439,104),(492,128),(540,152),(541,231),(510,267),(96,268)]
 ]
 for t in range(4):
  sheet=Image.open(out/f'body-{t}.webp').convert('RGBA')
  im=sheet.crop((0,0,945,600)); a=np.array(im); rgb=a[:,:,:3].astype(float)
  hsv=np.array(im.convert('RGB').convert('HSV')).astype(float); h,s,v=hsv[:,:,0],hsv[:,:,1],hsv[:,:,2]
- hue=((h<28)|(h>225)) if t!=1 else ((h>22)&(h<49))
+ hue=((h<32)|(h>220)) if t!=1 else ((h>22)&(h<49))
  mask=Image.new('L',im.size);d=ImageDraw.Draw(mask);d.polygon([(round(x*1.5),round(y*1.5)) for x,y in polys[t]],fill=255)
- m=(np.asarray(mask)>0)&hue&(s>40)&(v>65)&(a[:,:,3]>180)
+ m=(np.asarray(mask)>0)&hue&(s>26)&(v>42)&(a[:,:,3]>180)
  # Dark seams and bright hardware retain their original appearance.
  lum=rgb.mean(axis=2);blur=np.asarray(Image.fromarray(lum.astype('uint8')).filter(ImageFilter.GaussianBlur(2.4))).astype(float)
  m &= (lum>blur*.60)
+ # Leave lamps, roof beacons and rear lights untouched.
+ yy,xx=np.mgrid[:600,:945];xx=xx/1.5;yy=yy/1.5
+ exclusions=[[(16,207,63,258)],[(12,214,38,278)],[(385,55,520,105),(560,196,607,245)],[(96,135,126,192),(485,151,525,193)]]
+ for x0,y0,x1,y1 in exclusions[t]:m &= ~((xx>=x0)&(xx<=x1)&(yy>=y0)&(yy<=y1))
  mm=Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.GaussianBlur(.45))
  panels=Image.new('RGBA',(2835,1200))
  for c,hueval in enumerate([0,145,32,100,185,230]):

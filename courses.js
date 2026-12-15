@@ -1,69 +1,76 @@
-/* Sampled arcade courses. Distances are measured along the road, including loops. */
+/* Guided arcade routes. Each route is measured along its continuous centre line. */
 const MotorCourses=(()=>{
+  const racers=[[{"x":159.862,"y":311.221,"r":79.494},{"x":465.287,"y":311.221,"r":79.494}],[{"x":173.46,"y":311.135,"r":78.448},{"x":475.747,"y":311.135,"r":78.448}],[{"x":175.552,"y":315.345,"r":74.264},{"x":451.69,"y":315.345,"r":74.264}],[{"x":177.393,"y":306.239,"r":77.099},{"x":451.0,"y":306.239,"r":77.099}],[{"x":147.31,"y":293.459,"r":85.77},{"x":497.713,"y":293.459,"r":85.77}],[{"x":190.253,"y":290.017,"r":92.368},{"x":465.471,"y":290.017,"r":92.368}]];
   const themes=[
     {name:'Green Hills',bg:'landscape',road:0xd88c42,edge:0x965322,light:0xffc476},
-    {name:'Canyon',bg:'course-desert',road:0xd87536,edge:0x96451f,light:0xffaf60},
-    {name:'Snow Peaks',bg:'course-snow',road:0xb8dbe9,edge:0x6596b4,light:0xf2fcff}
+    {name:'Canyon Run',bg:'course-desert',road:0xd87536,edge:0x96451f,light:0xffaf60},
+    {name:'Snow Peaks',bg:'course-snow',road:0xb8dbe9,edge:0x6596b4,light:0xf2fcff},
+    {name:'Jungle Rush',bg:'course-jungle',road:0xb88941,edge:0x775426,light:0xf6ce77},
+    {name:'Neon City',bg:'course-city',road:0x7559b7,edge:0x463578,light:0x70efff},
+    {name:'Moon Jump',bg:'course-space',road:0x9d78bb,edge:0x634b89,light:0xf2a8ff}
+  ];
+  // Positive values are jumps, negative values are loop radii.
+  const layouts=[
+    [145,180,-145,120,185,150,-160,175,135,190],
+    [190,125,175,-165,205,140,-175,180,210,140],
+    [-155,170,205,135,-170,185,145,205,-150,160],
+    [160,-150,210,130,180,-170,205,155,190,145],
+    [180,205,-160,145,-175,200,165,-155,190,210],
+    [-170,210,180,-165,205,155,-175,220,190,205]
   ];
   function build(theme=0){
     const sections=[],samples=[];let distance=0,last=null;
     function add(kind,points){
-      const section={kind,points,start:distance};
+      const sec={kind,points,start:distance};
       for(const p of points){
         if(last){const d=Math.hypot(p.x-last.x,p.y-last.y);if(d<.001)continue;distance+=d}
-        const q={...p,s:distance,kind};samples.push(q);last=q;
+        samples.push({...p,s:distance,kind});last=p;
       }
-      section.end=distance;sections.push(section);
+      sec.end=distance;sections.push(sec);
     }
     function ground(knots){
       const pts=[];
       for(let i=0;i<knots.length-1;i++){
         const [x,y]=knots[i],[xx,yy]=knots[i+1],dx=xx-x;
         const slope=j=>j===0||j===knots.length-1?0:(knots[j+1][1]-knots[j-1][1])/(knots[j+1][0]-knots[j-1][0]);
-        const a=slope(i)*dx,b=slope(i+1)*dx,n=Math.max(2,Math.ceil(dx/10));
-        for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;pts.push({x:x+dx*t,y:(2*t3-3*t2+1)*y+(t3-2*t2+t)*a+(-2*t3+3*t2)*yy+(t3-t2)*b})}
+        const a=slope(i)*dx,b=slope(i+1)*dx,n=Math.max(2,Math.ceil(dx/9));
+        for(let k=0;k<n;k++){const t=k/n,u=t*t,v=u*t;pts.push({x:x+dx*t,y:(2*v-3*u+1)*y+(v-2*u+t)*a+(-2*v+3*u)*yy+(v-u)*b})}
       }
       const [x,y]=knots.at(-1);pts.push({x,y});add('ground',pts);
     }
     function jump(x,y,xx,yy,height){
-      const pts=[];for(let k=0;k<=70;k++){const t=k/70;pts.push({x:x+(xx-x)*t,y:y+(yy-y)*t-height*Math.sin(Math.PI*t)})}
+      const pts=[];for(let k=0;k<=90;k++){const t=k/90;pts.push({x:x+(xx-x)*t,y:y+(yy-y)*t-height*Math.sin(Math.PI*t)})}
       add('air',pts);
     }
     function loop(x,y,r){
-      const pts=[];for(let k=0;k<=160;k++){const a=k/160*Math.PI*2;pts.push({x:x+r*Math.sin(a),y:y-r+r*Math.cos(a)})}
-      add('loop',pts);sections.at(-1).circle={x,y:y-r,r};
+      // The entry and exit meet the road with horizontal tangents.
+      const pts=[];for(let k=0;k<=220;k++){const a=k/220*2*Math.PI;pts.push({x:x+r*Math.sin(a)+2*r*k/220,y:y-r+r*Math.cos(a)})}
+      add('loop',pts);
     }
-    const floor=440;
-    const layouts=[
-      [['jump',370,450,180],['loop',440,165],['jump',390,510,205],['jump',320,380,155]],
-      [['jump',420,590,195],['jump',300,390,145],['loop',360,175],['jump',430,620,210],['loop',330,155]],
-      [['loop',420,155],['jump',460,570,180],['jump',340,460,210],['loop',300,170],['jump',400,500,175]]
-    ];
-    let x=0;
-    for(const item of layouts[theme]||layouts[0]){
-      if(item[0]==='jump'){
-        const [,approach,gap,rise]=item,launch=x+approach;
-        ground([[x,floor],[x+approach*.45,floor],[launch-65,floor-rise*.55],[launch,floor-rise]]);
-        jump(launch,floor-rise,launch+gap,400,75);
-        x=launch+gap;
-        ground([[x,400],[x+130,floor]]);x+=130;
+    const floor=440;let x=0;
+    for(const [i,n] of (layouts[theme]||layouts[0]).entries()){
+      if(n<0){
+        const r=-n;ground([[x,floor],[x+170,floor-20],[x+350,floor],[x+460,floor]]);
+        x+=460;loop(x,floor,r);x+=2*r;
+        ground([[x,floor],[x+140,floor+15],[x+260,floor]]);x+=260;
       }else{
-        const [,run,r]=item;
-        ground([[x,floor],[x+run,floor]]);x+=run;loop(x,floor,r);
-        ground([[x,floor],[x+120,floor]]);x+=120;
+        const rise=n,run=410+(i%3)*55,gap=440+(i%4)*65,landing=400-(i%3)*22;
+        ground([[x,floor],[x+run*.28,floor+(i%2?18:-22)],[x+run*.55,floor-20],[x+run,floor-rise]]);
+        x+=run;jump(x,floor-rise,x+gap,landing,65+(i%3)*20);x+=gap;
+        ground([[x,landing],[x+130,floor],[x+235,floor+(i%2?-30:15)],[x+320,floor]]);x+=320;
       }
     }
-    ground([[x,floor],[x+180,floor-32],[x+370,floor],[x+850,floor]]);
-    const finishX=x+640,finish=sampleDistance(finishX);
-    function sampleDistance(x){const p=samples.find(p=>p.x>=x&&p.kind==='ground');return p?p.s:distance}
+    ground([[x,floor],[x+200,floor-35],[x+420,floor],[x+900,floor]]);
+    const finishX=x+660;
     function at(s){
       s=Math.max(0,Math.min(distance,s));let lo=0,hi=samples.length-1;
       while(lo+1<hi){const m=(lo+hi)>>1;if(samples[m].s<=s)lo=m;else hi=m}
       const a=samples[lo],b=samples[hi],t=(s-a.s)/(b.s-a.s||1);
       return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,angle:Math.atan2(b.y-a.y,b.x-a.x),kind:b.kind};
     }
+    const finish=samples.find(p=>p.x>=finishX&&p.kind==='ground')?.s||distance;
     return {sections,samples,length:distance,finish,finishX,at};
   }
-  return {themes,build};
+  return {themes,build,racers};
 })();
 if(typeof module!=='undefined')module.exports=MotorCourses;

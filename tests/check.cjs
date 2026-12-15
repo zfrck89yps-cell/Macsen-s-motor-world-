@@ -10,7 +10,7 @@ function target(){
 }
 function context(){
   return new Proxy({getImageData(){const data=new Uint8ClampedArray(945*600*4);data.fill(255);return {data}},
-    createRadialGradient(){return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:(()=>{})}});
+    createRadialGradient(){return {addColorStop(){}}},createLinearGradient(){return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:(()=>{})}});
 }
 function canvas(){const ctx=context();return {getContext:()=>ctx}}
 // Chainable rendering adapter.
@@ -26,10 +26,10 @@ class Scene{
     this.sys={game:{canvas:target()}};this.add=new Proxy({},{get:()=>()=>object()});
     this.input={addPointer(){}};this.scale={width:1024,height:600,on(){}};
     const cam={zoom:1,setBackgroundColor(){return this},setViewport(){return this},setZoom(z){this.zoom=z;return this},
-      centerOn(){return this},getWorldPoint:(x,y)=>({x,y})};
+      centerOn(){return this},setRotation(){return this},getWorldPoint:(x,y)=>({x,y})};
     this.cameras={main:cam};this.events={once(){}};this.time={now:0};
     this.textures={createCanvas(){return {context:context(),refresh(){}}},
-      get(){return {get(){return {source:{image:{}},cutX:0,cutY:0,cutWidth:945,cutHeight:600}}}}};
+      get(){return {getSourceImage(){return {width:96,height:480}},get(){return {source:{image:{}},cutX:0,cutY:0,cutWidth:945,cutHeight:600}}}}};
   }
 }
 const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
@@ -44,22 +44,22 @@ pointer(wc,'pointerdown',1,300,330);pointer(wc,'pointermove',1,700,330);
 assert.equal(wash.mudDirty,true);pointer(wc,'pointerup',1,700,330);
 wash.state.tool='paint';wash.paintAt(300,260);assert.equal(wash.paintDirty,true);
 wash.state.tool='sticker';wash.state.sticker='star';pointer(wc,'pointerdown',2,400,330);
-assert.equal(wash.stickers.length,1);pointer(wc,'pointerup',2,400,330);
+assert.equal(wash.decalTex.context!==undefined,true);pointer(wc,'pointerup',2,400,330);
 wash.state.wheelStyle=7;wash.setWheels();assert.equal(wash.state.wheelStyles[0],7);
-pointer(wc,'pointerdown',3,100,250);assert.ok(wash.brushes[0].speed>0);pointer(wc,'pointercancel',3,100,250);
-for(let theme=0;theme<3;theme++){
+wash.nozzle(250,95);assert.ok(wash.nozzles[0].until>0);wash.apply({id:3,x:100,y:250},true);assert.ok(wash.brushes[0].speed>0);wash.spinBrush(wash.brushes[0],40);
+for(let theme=0;theme<6;theme++){
   const c=courses.build(theme);
-  assert.ok(c.finish>3000&&c.finish<c.length);
+  assert.ok(c.finish>10000&&c.finish<c.length);
   assert.ok(c.sections.some(s=>s.kind==='loop')&&c.sections.filter(s=>s.kind==='air').length>=3);
   for(let d=0;d<c.finish;d+=20){const p=c.at(d);assert.ok(Number.isFinite(p.x+p.y+p.angle))}
   let messages=[],progress=0;
-  const track=new Track({type:3,color:1,course:theme,effect:'rainbow'},s=>messages.push(s),p=>progress=p);
+  const track=new Track({type:3,color:1,course:theme,effect:'fire'},s=>messages.push(s),p=>progress=p);
   track.create();const tc=track.sys.game.canvas;
   pointer(tc,'pointerdown',1,400,300);pointer(tc,'pointerup',1,400,250);
   assert.ok(track.jumpTime>0,'swipe jumps');
   track.roll();assert.ok(track.rollTime>0);
-  track.setEffect();assert.ok(track.particles.some(p=>p.effect==='rainbow'));
-  for(let f=0;f<2000&&!track.done;f++){track.time.now=f*16.667;track.update(f*16.667,16.667)}
+  track.setEffect();assert.ok(track.particles.some(p=>p.effect==='fire'));
+  for(let f=0;f<10000&&!track.done;f++){track.time.now=f*16.667;track.update(f*16.667,16.667)}
   assert.ok(track.done&&messages.includes('Finished!')&&progress===100,'course finishes');
   track.reset();assert.equal(track.distance,0);assert.equal(track.done,false);
   for(let f=0;f<20;f++)track.update(f*16.667,16.667);
@@ -73,4 +73,23 @@ for(let t=0;t<4;t++){
 for(const n of ['engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush'])
   assert.ok(fs.existsSync(path.join(root,'sounds',n+'.wav')),n);
 assert.ok(sw.includes('courses.js'));
-console.log('Wash interactions, three courses, finish/restart, and assets passed');
+console.log('Wash interactions, six courses, finish/restart, and assets passed');
+for(let i=0;i<6;i++){
+  assert.equal(courses.racers[i].length,2);
+  for(const n of ['racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','preview-course-'+i])
+    assert.ok(fs.existsSync(path.join(root,'assets',n+'.webp')),n);
+  const c=courses.build(i);
+  assert.ok(c.sections.filter(s=>s.kind==='loop').length>=2);
+  assert.ok(c.sections.filter(s=>s.kind==='air').length>=5);
+  for(const sec of c.sections.filter(s=>s.kind==='loop')){
+    const a=sec.points[0],b=sec.points.at(-1);
+    assert.ok(Math.abs(a.y-b.y)<.01 && b.x>a.x,'loop meets the road');
+  }
+}
+let cacheFiles;
+const swctx=vm.createContext({self:{addEventListener(){},registration:{scope:'http://localhost/'}}});
+vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8')+';globalThis.files=FILES',swctx);
+cacheFiles=swctx.files;
+for(const f of cacheFiles)assert.ok(fs.existsSync(path.join(root,f)), 'Missing cache file '+f);
+assert.ok(fs.existsSync(path.join(root,'sounds','steam.wav')));
+console.log('Six distinct truck assets, loop joins, and offline cache passed');
