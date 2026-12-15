@@ -24,7 +24,7 @@ const Motor = (() => {
         [MotorCourses.themes[i].bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','sticker-star'].forEach(img);
       }
     }
-    washKeys(t){return ['wash-body-'+t,'panel-mask-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1']}
+    washKeys(t){return ['wash-body-'+t,'panel-detail-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1']}
     
     base(){
       this.input.addPointer(9);
@@ -39,7 +39,7 @@ const Motor = (() => {
     fit(){
       const cam=this.cameras.main,w=this.scale.width,h=this.scale.height;
       cam.setViewport(0,0,w,h);cam.setZoom(Math.min(w/C,h/H));cam.centerOn(500,280);
-      if(this.bg){const z=cam.zoom;this.bg.setDisplaySize(Math.max(C,w/z),Math.max(H,h/z))}
+      if(this.bg){const z=cam.zoom;this.bg.setDisplaySize(C,H)}
     }
     bindGestures(handlers){
       const canvas=this.sys.game.canvas,active=new Map(),listeners=[];
@@ -174,7 +174,7 @@ const Motor = (() => {
       this.maskCanvas=document.createElement('canvas');this.maskCanvas.width=189;this.maskCanvas.height=120;
       this.hitCanvas=document.createElement('canvas');this.hitCanvas.width=945;this.hitCanvas.height=600;
       this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
-      this.reset();this.base();
+      this.reset();this.base();MotorAudio.warmWash();
       this.bindGestures({
         down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,p);this.apply(p,true)},
         move:(p,previous)=>{
@@ -204,9 +204,9 @@ const Motor = (() => {
       return px>=0&&px<945&&py>=0&&py<600&&(this.hitData[(py*945+px)*4+3]>0||this.coatHit[(py*945+px)*4+3]>0);
     }
     reset(){
-      for(const s of this.stickers)s.destroy();this.stickers=[];
+      this.stickers=[];
       this.state.wheelStyles=[0,0];this.changeWheels();
-      this.decalTex.context.clearRect(0,0,945,600);this.decalTex.refresh();
+      this.stickers=[];this.decalTex.context.clearRect(0,0,945,600);this.decalTex.refresh();
       this.paintTex.context.clearRect(0,0,945,600);
       this.rebuildPanel();
       const coat=this.coatCanvas.getContext('2d');coat.clearRect(0,0,945,600);
@@ -239,41 +239,58 @@ const Motor = (() => {
       });
     }
     rebuildPanel(){
-      const ctx=this.panelCanvas.getContext('2d'),f=this.source('panel-mask-'+this.state.type);
+      const ctx=this.panelCanvas.getContext('2d'),f=this.source('panel-detail-'+this.state.type);
       ctx.clearRect(0,0,945,600);this.drawFrame(ctx,f);
-      ctx.globalCompositeOperation='multiply';ctx.fillStyle=Art.colors[this.state.color];ctx.fillRect(0,0,945,600);
-      ctx.globalCompositeOperation='destination-in';this.drawFrame(ctx,f);
-      ctx.globalCompositeOperation='source-over';
+      const image=ctx.getImageData(0,0,945,600),d=image.data;
+      const hex=parseInt(Art.colors[this.state.color].slice(1),16);
+      const rgb=[hex>>16,(hex>>8)&255,hex&255],peak=Math.max(...rgb)||1;
+      const hue=rgb.map(c=>c/peak),light=.68+.32*peak/255;
+      for(let i=0;i<d.length;i+=4){
+        if(!d[i+3])continue;
+        const hi=Math.max(d[i],d[i+1],d[i+2]),lo=Math.min(d[i],d[i+1],d[i+2]);
+        const sat=Math.min(1,(hi-lo)/Math.max(1,hi)/.65),v=hi*light;
+        for(let j=0;j<3;j++)d[i+j]=Math.round(v*(1-sat+sat*hue[j]));
+      }
+      ctx.putImageData(image,0,0);this.panelAlpha=d;
     }
     setColor(){if(!this.switching)this.rebuildPanel()}
     changeWheels(){
       if(!this.car)return;
       this.car.wheels.forEach((w,i)=>{
         const style=this.state.wheelStyles?.[i]||0,v=SpriteMeta[this.state.type].wheels[i];
-        w.setTexture(style?'chrome-'+this.state.type+'-'+style:'wheel-'+this.state.type+'-'+i);
+        w.setTexture(style?'rim-detail-'+this.state.type+'-'+style:'wheel-'+this.state.type+'-'+i);
         w.setDisplaySize(v.r*2.025,v.r*2.025);
       });
     }
     setWheels(){
       const t=this.state.type,k=this.state.wheelStyle||0;
       const apply=()=>{if(this.state.type!==t||(this.state.wheelStyle||0)!==k||this.switching)return;this.state.wheelStyles=[k,k];this.changeWheels();MotorAudio.play('wheel')};
-      if(k)this.loadWashAssets(['chrome-'+t+'-'+k],apply);else apply();
+      if(k)this.loadWashAssets(['rim-detail-'+t+'-'+k],apply);else apply();
     }
     decalAt(x,y){
-      const ctx=this.stampCanvas.getContext('2d'),out=this.decalTex.context;
       const px=x*1.5,py=y*1.5;
-      ctx.clearRect(0,0,945,600);
-      const f=this.source('decal-'+(this.state.sticker||'flag'));
-      const size=82;ctx.drawImage(f.image,f.x,f.y,f.w,f.h,px-size/2,py-size/2,size,size);
-      ctx.globalCompositeOperation='destination-in';
-      ctx.drawImage(this.panelCanvas,0,0);
-      ctx.globalCompositeOperation='source-over';
-      // Keep the tyres clear even where the body image overlaps a wheel arch.
-      ctx.globalCompositeOperation='destination-out';
-      for(const w of SpriteMeta[this.state.type].wheels){
-        ctx.beginPath();ctx.arc(w.x*1.5,w.y*1.5,w.r*1.52,0,Math.PI*2);ctx.fill();
+      const inside=(cx,cy,r)=>{
+        const check=(xx,yy)=>{
+          const ix=Math.round(xx),iy=Math.round(yy);
+          return ix>=0&&ix<945&&iy>=0&&iy<600&&this.panelAlpha[(iy*945+ix)*4+3]>180;
+        };
+        if(!check(cx,cy))return false;
+        for(const f of [.5,1])for(let i=0;i<16;i++){
+          const a=i*Math.PI/8;if(!check(cx+Math.cos(a)*r*f,cy+Math.sin(a)*r*f))return false;
+        }
+        return true;
+      };
+      let size=54;while(size>=22&&!inside(px,py,size*.53))size-=4;
+      if(size<22)return;
+      // A new sticker replaces a nearby one, keeping the artwork readable.
+      this.stickers=this.stickers.filter(s=>Math.hypot(s.x-px,s.y-py)>(s.size+size)*.48);
+      this.stickers.push({x:px,y:py,size,key:'decal-'+(this.state.sticker||'flag')});
+      if(this.stickers.length>24)this.stickers.shift();
+      const out=this.decalTex.context;out.clearRect(0,0,945,600);
+      for(const s of this.stickers){
+        const f=this.source(s.key);out.drawImage(f.image,f.x,f.y,f.w,f.h,s.x-s.size/2,s.y-s.size/2,s.size,s.size);
       }
-      ctx.globalCompositeOperation='source-over';out.drawImage(this.stampCanvas,0,0);this.decalTex.refresh();
+      this.decalTex.refresh();
     }
     spinBrush(b,delta){
       if(b.speed<=.5){b.tile.setVisible(false);return}
@@ -290,7 +307,7 @@ const Motor = (() => {
       const dt=Math.min(delta,50)/1000,g=this.foamG;
       for(const n of this.nozzles)if(n.until>time&&time>n.next){
         n.next=time+30;
-        for(let i=0;i<5;i++)this.spray.push({x:n.x+(Math.random()-.5)*25,y:n.y+15,
+        for(let i=0;i<5;i++)this.spray.push({x:n.x+(Math.random()-.5)*25,y:n.y+7,
           vx:(Math.random()-.5)*55,vy:n.kind==='steam'?32+Math.random()*45:180+Math.random()*100,
           life:n.kind==='steam'?1.1:.95,kind:n.kind});
       }
@@ -310,8 +327,10 @@ const Motor = (() => {
       ctx.globalCompositeOperation='destination-in';ctx.drawImage(this.maskCanvas,0,0,945,600);
       ctx.globalCompositeOperation='source-over';this.mudTex.refresh();this.mudDirty=false;
     }
-    stampMud(x,y,add=false){
-      const px=x*1.5/5,py=y*1.5/5,r=(22+9*(this.state.size??1))*1.5/5;
+    stampMud(x,y,add=false,tool='sponge'){
+      const scale={sponge:1.7,brush:1.4,water:1.55,foam:1.25}[tool]||1;
+      const power={sponge:2,brush:3,water:2,foam:1}[tool]||1;
+      const px=x*1.5/5,py=y*1.5/5,r=(22+9*(this.state.size??1))*1.5/5*scale;
       const now=this.time.now;
       for(let yy=Math.max(0,Math.floor(py-r));yy<=Math.min(119,Math.ceil(py+r));yy++){
         for(let xx=Math.max(0,Math.floor(px-r));xx<=Math.min(188,Math.ceil(px+r));xx++){
@@ -319,8 +338,8 @@ const Motor = (() => {
           const i=yy*189+xx;if(!this.weights[i])continue;
           const old=this.levels[i];
           if(add){this.levels[i]=8;this.remaining+=(8-old)*this.weights[i];this.finished=false}
-          else if(old&&now-this.lastHits[i]>=200){
-            this.levels[i]=old-1;this.remaining-=this.weights[i];this.lastHits[i]=now;
+          else if(old&&now-this.lastHits[i]>=140){
+            this.levels[i]=Math.max(0,old-power);this.remaining-=(old-this.levels[i])*this.weights[i];this.lastHits[i]=now;
           }
           if(old!==this.levels[i])this.mudDirty=true;
         }
@@ -343,8 +362,8 @@ const Motor = (() => {
         return;
       }
       let cursor=this.cursors.get(p.id);
-      if(!cursor){cursor=this.add.image(w.x+24,w.y-24,'tool-'+(['sticker','wheels'].includes(tool)?'paint':tool)).setDisplaySize(52,52).setDepth(60);this.cursors.set(p.id,cursor)}
-      cursor.setPosition(w.x+24,w.y-24);
+      if(!cursor){cursor=this.add.image(w.x,w.y,'tool-'+(['sticker','wheels'].includes(tool)?'paint':tool)).setDisplaySize(['sponge','brush'].includes(tool)?105:64,['sponge','brush'].includes(tool)?105:64).setDepth(60);this.cursors.set(p.id,cursor)}
+      cursor.setPosition(w.x,w.y);
       if(tool==='paint')this.paintAt(x,y);
       else if(tool==='sticker'&&first){
         this.decalAt(x,y);MotorAudio.play('sticker');
@@ -353,11 +372,12 @@ const Motor = (() => {
         const i=wheels.reduce((best,v,j)=>Math.hypot(x-v.x,y-v.y)<Math.hypot(x-wheels[best].x,y-wheels[best].y)?j:best,0);
         if(Math.hypot(x-wheels[i].x,y-wheels[i].y)<wheels[i].r*1.15){this.state.wheelStyles[i]=this.state.wheelStyle??1;this.changeWheels();MotorAudio.play('wheel')}
       }else if(tool==='foam'){
+        this.stampMud(x,y,false,'foam');
         for(let i=0;i<3;i++)this.foam.push({x:w.x+(Math.random()-.5)*40,y:w.y+(Math.random()-.5)*28,r:6+Math.random()*9});
         if(this.foam.length>160)this.foam.splice(0,this.foam.length-160);
       }else if(tool==='mud')this.stampMud(x,y,true);
       else if(['sponge','brush','water'].includes(tool)){
-        this.stampMud(x,y);
+        this.stampMud(x,y,false,tool);
         this.foam=this.foam.filter(b=>Math.hypot(b.x-w.x,b.y-w.y)>45);
       }
       if(first){

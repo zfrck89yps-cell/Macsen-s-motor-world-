@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='6.0.0';
+  const version='7.0.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -105,7 +105,7 @@
     if(page==='wash'&&['sticker','wheels'].includes(state.tool)){
       const stickers=['flag','flame','bolt','rocket','trophy','gear'],styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
       el.innerHTML=state.tool==='sticker'?stickers.map(n=>'<button class="effectChoice" data-sticker="'+n+'" aria-pressed="'+((state.sticker||'flag')===n)+'"><img class="effectArt" src="./assets/decal-'+n+'.webp" alt=""><span>'+n+'</span></button>').join(''):
-        styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="./assets/'+(i?'chrome-'+state.type+'-'+i:'wheel-'+state.type+'-0')+'.webp" alt=""><span>'+n+'</span></button>').join('');
+        styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="./assets/'+(i?'rim-detail-'+state.type+'-'+i:'wheel-'+state.type+'-0')+'.webp" alt=""><span>'+n+'</span></button>').join('');
       el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;MotorAudio.play('sticker');options(state)});
       el.querySelectorAll('[data-wheel]').forEach(b=>b.onclick=()=>{state.wheelStyle=+b.dataset.wheel;Motor.call('setWheels');options(state)});
       return;

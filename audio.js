@@ -1,7 +1,7 @@
 /* Audio is unlocked by a touch/click. Vehicle sounds are synthesized locally
    so they work on the first tap without waiting for any downloads. */
 const MotorAudio=(()=>{
-  let ctx,master,enabled=true,engine,toolLoop,toolName='',noiseBuffer;
+  let ctx,master,enabled=true,engine,toolLoop,toolName='';
   const buffers={},loads={};
   function unlock(){
     if(!enabled)return Promise.resolve(false);
@@ -30,37 +30,17 @@ const MotorAudio=(()=>{
     return {source,gain};
   }
   function stopLoop(v){if(v){try{v.source.stop()}catch(_){}v.source.disconnect();v.gain.disconnect()}}
-  function tone(freq,end,duration,volume,type='sine'){
-    const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
-    o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);
-    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(volume,t+.018);
-    g.gain.exponentialRampToValueAtTime(.001,t+duration);
-    o.connect(g);g.connect(master);o.start(t);o.stop(t+duration+.01);o.onended=()=>{o.disconnect();g.disconnect()};
-  }
-  function noise(duration,volume,cutoff){
-    if(!noiseBuffer){
-      noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
-      const a=noiseBuffer.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
-    }
-    const t=ctx.currentTime,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();
-    src.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=cutoff;
-    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(volume,t+.025);
-    g.gain.exponentialRampToValueAtTime(.001,t+duration);
-    src.connect(filter);filter.connect(g);g.connect(master);src.start(t);src.stop(t+duration);
-    src.onended=()=>{src.disconnect();filter.disconnect();g.disconnect()};
-  }
-  function synth(name){
-    if(name==='horn'){tone(440,440,.38,.16,'triangle');tone(554,554,.38,.12,'triangle')}
-    else if(name==='engine'){tone(65,125,.65,.19,'sawtooth');tone(130,245,.6,.08,'triangle');noise(.5,.09,450)}
-    else if(name==='exhaust'){noise(.48,.24,650);tone(115,48,.42,.14,'triangle')}
+  const washNames=['engine','exhaust','horn','steam','water','brush','sponge','foam'];
+  function warmWash(){
+    unlock().then(ok=>{if(ok)for(const name of washNames)sample('wash-'+name)});
   }
   function play(kind='tap'){
     if(!enabled)return;
     const map={tap:'sticker',splash:'water',clean:'finish',roll:'jump',siren:'horn'},name=map[kind]||kind;
     unlock().then(ok=>{
       if(!ok||!enabled)return;
-      if(['horn','engine','exhaust'].includes(name)){synth(name);return}
-      sample(name).then(b=>{if(b&&enabled)voice(b,.32)});
+      const file=washNames.includes(name)?'wash-'+name:name;
+      sample(file).then(b=>{if(b&&enabled)voice(b,.40)});
     });
   }
   function set(v){enabled=v;if(master)master.gain.setTargetAtTime(v?.5:0,ctx.currentTime,.04);if(v)unlock();else stop()}
@@ -70,9 +50,9 @@ const MotorAudio=(()=>{
     if(speed>0&&!buffers.engine&&!loads.engine)sample('engine').then(()=>{});
     if(engine){engine.gain.gain.setTargetAtTime(speed>0?.13:0,ctx.currentTime,.08);engine.source.playbackRate.setTargetAtTime(.85+Math.min(speed,12)*.055,ctx.currentTime,.12)}
     const name=['water','brush','foam','sponge'].includes(tool)?tool:'';
-    if(name!==toolName){stopLoop(toolLoop);toolLoop=null;toolName=name;if(name)sample(name).then(()=>{})}
-    if(name&&!toolLoop&&buffers[name])toolLoop=voice(buffers[name],.20,true);
+    if(name!==toolName){stopLoop(toolLoop);toolLoop=null;toolName=name;if(name)sample('wash-'+name).then(()=>{})}
+    if(name&&!toolLoop&&buffers['wash-'+name])toolLoop=voice(buffers['wash-'+name],.24,true);
   }
   function stop(){stopLoop(engine);stopLoop(toolLoop);engine=null;toolLoop=null;toolName=''}
-  return {unlock,set,layers,play,stop,isEnabled:()=>enabled};
+  return {unlock,set,layers,play,stop,warmWash,isEnabled:()=>enabled};
 })();

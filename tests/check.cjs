@@ -34,7 +34,7 @@ class Scene{
   }
 }
 const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
-const audio={play(){},layers(){},stop(){},unlock(){}};
+const audio={play(){},layers(){},stop(){},unlock(){},warmWash(){}};
 const ctx=vm.createContext({Phaser,MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
 vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
@@ -49,11 +49,15 @@ assert.equal(wash.decalTex.context!==undefined,true);pointer(wc,'pointerup',2,40
 wash.state.wheelStyle=5;wash.setWheels();assert.equal(wash.state.wheelStyles[0],5);
 wash.nozzle(250,78);assert.ok(wash.nozzles[0].until>0);
 wash.brushes[0].speed=36;wash.spinBrush(wash.brushes[0],40);assert.ok(wash.brushes[0].phase>0);
+wash.state.tool='foam';wash.apply({id:9,x:400,y:330},true);
+assert.ok(wash.remaining<wash.initialMud,'foam cleans');
+wash.stickers=[];wash.state.sticker='rocket';wash.decalAt(300,260);wash.decalAt(300,260);
+assert.ok(wash.stickers.length<=1,'nearby stickers do not pile up');
 wash.reset();const initial=wash.mudAmount();wash.stampMud(300,260);const once=wash.mudAmount();
 wash.stampMud(300,260);assert.equal(wash.mudAmount(),once,'no instant repeated removal');
 for(let i=1;i<8;i++){wash.time.now=i*201;wash.stampMud(300,260)}
 assert.ok(wash.mudAmount()<once&&once<initial,'mud thins across repeated passes');
-wash.time.now=2000;wash.stampMud(300,260,true);assert.equal(wash.mudAmount(),initial,'mud can be restored');
+wash.time.now=2000;wash.stampMud(300,260,true,'sponge');assert.equal(wash.mudAmount(),initial,'mud can be restored');
 for(let theme=0;theme<6;theme++){
   const c=courses.build(theme);
   assert.ok(c.finish>10000&&c.finish<c.length);
@@ -74,7 +78,7 @@ for(let theme=0;theme<6;theme++){
 }
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 for(let t=0;t<4;t++){
-  for(const n of ['coat-'+t,'wash-body-'+t,'panel-mask-'+t,...Array.from({length:5},(_,i)=>'chrome-'+t+'-'+(i+1))])
+  for(const n of ['coat-'+t,'wash-body-'+t,'panel-detail-'+t,...Array.from({length:5},(_,i)=>'rim-detail-'+t+'-'+(i+1))])
     assert.ok(fs.existsSync(path.join(root,'assets',n+'.webp')),n);
 }
 for(const n of ['flag','flame','bolt','rocket','trophy','gear'])
