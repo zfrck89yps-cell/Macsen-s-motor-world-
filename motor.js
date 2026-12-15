@@ -2,6 +2,7 @@
    The renderer scales to the available iPad area, capped at 1440 × 1080. */
 const Motor = (() => {
   const C=1000,H=560, MAX_W=1440,MAX_H=1080;
+  const WX=156,WY=32,WS=1.09,TS=.55;
   const Matter=()=>Phaser.Physics.Matter.Matter;
   function dimensions(el){
     const r=el.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);
@@ -12,8 +13,8 @@ const Motor = (() => {
     constructor(key){super(key);this.particles=[];this.activeTouches=new Map();this.ready=false}
     preload(){
       const dir='assets/';
-      for(const n of ['wash','landscape','wheel-0','wheel-1'])this.load.image(n,dir+n+'.webp');
-      for(let t=0;t<4;t++)this.load.spritesheet('body'+t,dir+'bodies-'+t+'.webp',{frameWidth:945,frameHeight:398});
+      for(const n of ['wash','landscape','soil',...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2)])this.load.image(n,dir+n+'.webp');
+      for(let t=0;t<4;t++)this.load.spritesheet('body'+t,dir+'body-'+t+'.webp',{frameWidth:945,frameHeight:600});
       for(const n of ['sponge','brush','foam','water','dryer','cloth','paint','mud'])this.load.image('tool-'+n,dir+'icon-'+n+'.webp');
     }
     base(){
@@ -28,6 +29,7 @@ const Motor = (() => {
     fit(){
       const cam=this.cameras.main,w=this.scale.width,h=this.scale.height;
       cam.setViewport(0,0,w,h);cam.setZoom(Math.min(w/C,h/H));cam.centerOn(500,280);
+      if(this.bg){const z=cam.zoom;this.bg.setDisplaySize(Math.max(C,w/z),Math.max(H,h/z))}
     }
     world(p){return this.cameras.main.getWorldPoint(p.x,p.y)}
     burst(x,y,kind='spark',count=12){
@@ -52,29 +54,25 @@ const Motor = (() => {
     }
     vehicle(type,color,x,y,scale=1){
       const c=this.add.container(x,y).setScale(scale);
-      const body=this.add.image(0,0,'body'+type,color).setOrigin(0).setDisplaySize(630,265);
-      const m=type===3,wy=m?198:186,wx=m?[145,481]:[133,488];
-      const wheels=wx.map(v=>this.add.image(v,wy,'wheel-'+(m?1:0)).setDisplaySize(128,128));
+      const body=this.add.image(0,0,'body'+type,color).setOrigin(0).setDisplaySize(630,400);
+      const wheels=SpriteMeta[type].wheels.map((v,i)=>this.add.image(v.x,v.y,'wheel-'+type+'-'+i).setDisplaySize(v.r*2.025,v.r*2.025));
       c.add([body,...wheels]);c.wheels=wheels;c.bodyImage=body;return c;
     }
     changeVehicle(c,type,color){
       c.bodyImage.setTexture('body'+type,color);
-      c.bodyImage.setDisplaySize(630,265);
-      const m=type===3,wy=m?198:186,wx=m?[145,481]:[133,488];
-      c.wheels.forEach((w,i)=>{w.setTexture('wheel-'+(m?1:0));w.setPosition(wx[i],wy);w.setDisplaySize(128,128)});
+      c.bodyImage.setDisplaySize(630,400);
+      c.wheels.forEach((w,i)=>{const v=SpriteMeta[type].wheels[i];w.setTexture('wheel-'+type+'-'+i);w.setPosition(v.x,v.y);w.setDisplaySize(v.r*2.025,v.r*2.025);w.setRotation(0)});
     }
   }
-  const initialSpots=[[71,137,23],[105,155,27],[154,125,24],[194,147,25],[224,93,20],[255,66,18],[277,145,26],[326,89,21],[350,145,28],[399,127,22],[450,143,26],[502,141,25],[553,158,23],[129,185,23],[485,185,23]];
   class Wash extends Base{
     constructor(state,notify){super('wash');this.state=state;this.notify=notify;this.cursors=new Map();this.elapsed=0;this.finished=false}
     create(){
-      this.add.image(0,0,'wash').setOrigin(0).setDisplaySize(C,H);
+      this.bg=this.add.image(500,280,'wash').setDisplaySize(C,H);
       this.shadow=this.add.ellipse(500,433,600,22,0x183b59,.18);
-      this.car=this.vehicle(this.state.type,this.state.color,156,181,1.09);
+      this.car=this.vehicle(this.state.type,this.state.color,WX,WY,WS);
       this.paintG=this.add.graphics().setDepth(2);
       this.paintMask=this.add.graphics().setVisible(false);
-      const panel=[[45,139],[75,124],[155,113],[420,113],[545,125],[585,148],[585,170],[531,170],[512,151],[464,151],[445,174],[178,174],[157,151],[111,151],[90,173],[45,173]];
-      this.paintMask.fillStyle(0xffffff).fillPoints(panel.map(([x,y])=>new Phaser.Geom.Point(156+x*1.09,181+y*1.09)),true);
+      this.updatePaintMask();
       this.paintG.setMask(this.paintMask.createGeometryMask());
       this.dirtG=this.add.graphics().setDepth(5);this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
       this.reset();this.base();
@@ -85,18 +83,24 @@ const Motor = (() => {
       this.events.once('shutdown',()=>this.cursors.clear());
     }
     release(p){this.activeTouches.delete(p.id);const c=this.cursors.get(p.id);if(c)c.destroy();this.cursors.delete(p.id)}
+    updatePaintMask(){
+      const [x0,y0,x1,y1]=SpriteMeta[this.state.type].bounds;
+      const w=x1-x0,h=y1-y0;
+      const panel=[[x0+.04*w,y0+.53*h],[x0+.2*w,y0+.42*h],[x0+.8*w,y0+.42*h],[x1-.03*w,y0+.56*h],[x1-.02*w,y0+.68*h],[x0+.04*w,y0+.68*h]];
+      this.paintMask.clear().fillStyle(0xffffff).fillPoints(panel.map(([x,y])=>new Phaser.Geom.Point(WX+x*WS,WY+y*WS)),true);
+    }
     reset(){
-      this.dirt=initialSpots.map(([x,y,r])=>({x,y,r,power:1,seed:Math.random()*10}));
+      this.dirt=SpriteMeta[this.state.type].spots.map(([x,y,r])=>({x,y,r,power:1,seed:Math.random()*10}));
       this.foam=[];this.finished=false;this.paintG.clear();this.drawDirt();this.notify('Tap or rub the vehicle');
     }
-    setVehicle(){this.changeVehicle(this.car,this.state.type,this.state.color);this.reset()}
+    setVehicle(){this.changeVehicle(this.car,this.state.type,this.state.color);this.updatePaintMask();this.reset()}
     setColor(){ /* Colour is applied by touching the body with Paint. */ }
     drawDirt(){
       if(!this.dirtG)return;
       const g=this.dirtG;g.clear();
       for(const d of this.dirt){
         if(d.power<.07)continue;
-        const x=156+d.x*1.09,y=181+d.y*1.09,r=d.r*(.4+.6*d.power)*1.09,pts=[];
+        const x=WX+d.x*WS,y=WY+d.y*WS,r=d.r*(.4+.6*d.power)*WS,pts=[];
         for(let i=0;i<14;i++){const a=i*Math.PI*2/14,rr=r*(.83+.19*Math.sin(i*2.6+d.seed));pts.push(new Phaser.Geom.Point(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.78))}
         g.fillStyle(0x795435,.94);g.fillPoints(pts,true);
         g.fillStyle(0xad8552,1);g.fillCircle(x-r*.28,y-r*.17,r*.2);
@@ -106,11 +110,12 @@ const Motor = (() => {
       for(const b of this.foam||[]){f.fillStyle(0xe6faff,.92);f.fillCircle(b.x,b.y,b.r);f.lineStyle(1.5,0x75c5dd,.9);f.strokeCircle(b.x,b.y,b.r);f.fillStyle(0xffffff,1);f.fillCircle(b.x-b.r*.3,b.y-b.r*.35,b.r*.25)}
     }
     apply(p,first=false){
-      const w=this.world(p),x=(w.x-156)/1.09,y=(w.y-181)/1.09,tool=this.state.tool;
+      const w=this.world(p),x=(w.x-WX)/WS,y=(w.y-WY)/WS,tool=this.state.tool;
       let cursor=this.cursors.get(p.id);
       if(!cursor){cursor=this.add.image(w.x+24,w.y-24,'tool-'+tool).setDisplaySize(52,52).setDepth(60);this.cursors.set(p.id,cursor)}
       cursor.setTexture('tool-'+tool).setPosition(w.x+24,w.y-24);
-      const onCar=x>=15&&x<=610&&y>=20&&y<=240;
+      const [x0,y0,x1,y1]=SpriteMeta[this.state.type].bounds;
+      const onCar=x>=x0&&x<=x1&&y>=y0&&y<=y1;
       if(tool==='paint'&&onCar){
         const palette=[0xf45b46,0x2d93ed,0xf5b82e,0x38b982,0x9969e6,0xec65a1];
         this.paintG.fillStyle(palette[this.state.color],.82);
@@ -140,7 +145,7 @@ const Motor = (() => {
       if(this.state.type===2){
         const flash=Math.floor(time/220)%2;
         this.beacon.fillStyle(flash?0x43bfff:0xff5443,.85);
-        this.beacon.fillCircle(156+(flash?316:272)*1.09,181+24*1.09,6);
+        this.beacon.fillCircle(WX+(flash?350:325)*WS,WY+125*WS,6);
       }
       this.particlesUpdate(delta);
     }
@@ -148,19 +153,13 @@ const Motor = (() => {
   class Track extends Base{
     constructor(state,notify){super('track');this.state=state;this.notify=notify;this.chunks=new Map();this.obstacles=[];this.boostTime=0;this.guide=null;this.rollTime=0;this.badTime=0;this.taps=0;this.lastTap=0;this.lastLoop=-1}
     create(){
-      this.bg=this.add.image(0,0,'landscape').setOrigin(0).setDisplaySize(C,H).setDepth(-10);
-      this.clouds=this.add.container(0,0).setDepth(-5);
-      for(let i=0;i<6;i++){
-        const c=this.add.container(0,0);
-        c.add([this.add.ellipse(0,0,64,16,0xffffff,.55),this.add.ellipse(-12,-7,27,19,0xffffff,.55),this.add.ellipse(11,-4,32,17,0xffffff,.55)]);
-        c.cloudIndex=i;this.clouds.add(c);
-      }
+      this.bg=this.add.image(500,280,'landscape').setDisplaySize(C,H).setDepth(-10);
       this.base();
       const M=Matter();this.M=M;
       this.group=M.Body.nextGroup(true);
-      this.makeRig(280,336);
+      this.makeRig(280,330);
       this.rig=this.add.container(0,0).setDepth(10);
-      this.car=this.vehicle(this.state.type,this.state.color,-318*.42,-130*.42,.42);this.rig.add(this.car);
+      this.car=this.vehicle(this.state.type,this.state.color,-315*TS,-this.anchorY*TS,TS);this.rig.add(this.car);
       this.ensureChunks(280);
       this.matter.world.on('collisionstart',event=>{
         for(const pair of event.pairs){
@@ -190,13 +189,17 @@ const Motor = (() => {
     }
     makeRig(x,y){
       const M=this.M,opts={collisionFilter:{group:this.group,category:0x0002,mask:0xffffffff},friction:.8,frictionAir:.015};
-      this.chassis=this.matter.add.rectangle(x,y,208,48,{...opts,label:'truck-chassis',density:.002});
+      const meta=SpriteMeta[this.state.type],wy=meta.wheels[0].y;
+      this.anchorY=wy-45;
+      this.wheelRadius=meta.wheels[0].r*TS;
+      this.groundY=390-45*TS-this.wheelRadius;
+      this.offsets=meta.wheels.map(v=>({x:(v.x-315)*TS,y:(v.y-this.anchorY)*TS}));
+      const width=Math.abs(this.offsets[1].x-this.offsets[0].x)*.85;
+      this.chassis=this.matter.add.rectangle(x,y,width,34,{...opts,label:'truck-chassis',density:.002});
       this.wheels=[];this.joints=[];
-      const m=this.state.type===3,wx=m?[-72.66,68.46]:[-77.7,71.4],wy=m?28.56:23.52,r=m?24.4:15.6;
-      this.offsets=wx.map(dx=>({x:dx,y:wy}));
-      wx.forEach((dx,i)=>{
-        const wheel=this.matter.add.circle(x+dx,y+wy,r,{...opts,label:'truck-wheel',friction:1,density:.0015});
-        const joint=this.matter.add.constraint(this.chassis,wheel,0,.8,{pointA:{x:dx,y:wy},pointB:{x:0,y:0},damping:.2});
+      this.offsets.forEach(o=>{
+        const wheel=this.matter.add.circle(x+o.x,y+o.y,this.wheelRadius,{...opts,label:'truck-wheel',friction:1,density:.0015});
+        const joint=this.matter.add.constraint(this.chassis,wheel,0,.8,{pointA:o,pointB:{x:0,y:0},damping:.2});
         this.wheels.push(wheel);this.joints.push(joint);
       });
     }
@@ -209,6 +212,8 @@ const Motor = (() => {
       if(!this.chassis)return;
       const p=this.chassis.position;this.removeRig();this.makeRig(p.x,p.y-12);
       this.changeVehicle(this.car,this.state.type,this.state.color);
+      this.car.setPosition(-315*TS,-this.anchorY*TS);
+      this.placeRig(p.x,this.groundY-8,0,0);
     }
     setColor(){if(this.car)this.changeVehicle(this.car,this.state.type,this.state.color)}
     jump(){
@@ -224,7 +229,7 @@ const Motor = (() => {
     reset(){
       if(!this.chassis)return;
       this.guide=null;this.rollTime=0;this.badTime=0;this.boostTime=0;this.mask(0xffffffff);
-      this.placeRig(280,336,0,0);this.lastLoop=-1;
+      this.placeRig(280,this.groundY-3,0,0);this.lastLoop=-1;
       this.cameras.main.centerOn(500,280);this.notify('Tap, hold or swipe');
     }
     placeRig(x,y,angle,velocity){
@@ -242,7 +247,7 @@ const Motor = (() => {
       const current=Math.floor(x/2200);
       for(let k=Math.max(0,current-1);k<=current+2;k++)if(!this.chunks.has(k))this.makeChunk(k);
       for(const [k,ch] of this.chunks)if(k<current-2){
-        ch.g.destroy();for(const b of ch.bodies)this.matter.world.remove(b);
+        ch.g.destroy();ch.soil.destroy();ch.clip.destroy();for(const b of ch.bodies)this.matter.world.remove(b);
         for(const o of ch.props){if(o.g.active)o.g.destroy();if(!o.dead)this.matter.world.remove(o.body)}
         this.obstacles=this.obstacles.filter(o=>!ch.props.includes(o));
         this.chunks.delete(k);
@@ -253,7 +258,9 @@ const Motor = (() => {
       const g=this.add.graphics().setDepth(0),bodies=[],props=[];
       const top=points.map(([x,y])=>new Phaser.Geom.Point(start+x,y));
       const poly=[...top,new Phaser.Geom.Point(start+2200,600),new Phaser.Geom.Point(start,600)];
-      g.fillStyle(0xd78b44,1);g.fillPoints(poly,true);
+      const clip=this.add.graphics().setVisible(false);clip.fillStyle(0xffffff).fillPoints(poly,true);
+      const soil=this.add.tileSprite(start,300,2200,300,'soil').setOrigin(0).setDepth(-1);
+      soil.setMask(clip.createGeometryMask());
       g.lineStyle(8,0xa9612c,1);g.strokePoints(top,false);
       g.lineStyle(3,0xf6bd70,.8);
       for(let x=20;x<2200;x+=95){g.lineBetween(start+x,465+(x%23),start+x+38,465+(x%23))}
@@ -274,7 +281,7 @@ const Motor = (() => {
       g.fillStyle(0x78929a,1);g.fillRoundedRect(start+1900,265,120,130,28);
       g.fillStyle(0x3b5867,1);g.fillRoundedRect(start+1914,284,92,112,25);
       g.lineStyle(5,0xa9bdc1,1);g.strokeRoundedRect(start+1900,265,120,130,28);
-      const chunk={g,bodies,props};this.chunks.set(k,chunk);
+      const chunk={g,bodies,props,soil,clip};this.chunks.set(k,chunk);
       for(const [x,y,kind] of [[535,369,'crate'],[700,369,'crate'],[750,369,'crate'],[1095,356,'barrel'],[1240,369,'barrel'],[1835,369,'crate'],[2070,369,'crate']]){
         const prop=this.makeProp(start+x,y,kind);props.push(prop);this.obstacles.push(prop);
       }
@@ -313,8 +320,8 @@ const Motor = (() => {
       if(this.guide){
         const q=this.guide;q.t=Math.min(1,q.t+dt/1.15);
         const a=q.t*Math.PI*2,r=38;
-        this.placeRig(q.x+r*Math.sin(a),298+r*Math.cos(a),-a,0);
-        if(q.t>=1){this.guide=null;this.mask(0xffffffff);this.placeRig(q.x+12,336,0,4.5)}
+        this.placeRig(q.x+r*Math.sin(a),this.groundY-r+r*Math.cos(a),-a,0);
+        if(q.t>=1){this.guide=null;this.mask(0xffffffff);this.placeRig(q.x+12,this.groundY,0,4.5)}
       }else{
         const vel=this.chassis.velocity,target=this.boostTime?5.5:4.2;
         B.setVelocity(this.chassis,{x:vel.x+(target-vel.x)*.045,y:vel.y});
@@ -330,11 +337,7 @@ const Motor = (() => {
       this.rig.setPosition(pos.x,pos.y).setRotation(angle);
       this.car.wheels.forEach((w,i)=>w.setRotation(this.wheels[i].angle-angle));
       const center=pos.x+220;
-      this.cameras.main.centerOn(center,280);this.bg.setPosition(center-500,0);
-      this.clouds.list.forEach((c,i)=>{
-        const x=((i*211-pos.x*.18)%1266+1266)%1266-130;
-        c.setPosition(center-500+x,48+(i%3)*29);
-      });
+      this.cameras.main.centerOn(center,280);this.bg.setPosition(center,280);
       this.ensureChunks(pos.x);
       if(Math.random()<dt*8)this.burst(pos.x-100,pos.y+25,'mud',2);
       MotorAudio.layers(this.boostTime?6:4,'');this.particlesUpdate(delta);

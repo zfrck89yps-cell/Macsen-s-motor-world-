@@ -1,8 +1,10 @@
 /* Bump VERSION whenever any deployed file changes. */
-const VERSION='motor-world-v2.0.0';
-const ASSETS=['wash','landscape','wheel-0','wheel-1',...Array.from({length:4},(_,i)=>'bodies-'+i),
+const VERSION='motor-world-v3.0.0';
+const ASSETS=['wash','landscape','soil','preview-wash','preview-track',
+  ...Array.from({length:4},(_,i)=>'body-'+i),
+  ...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),
   ...['sponge','brush','foam','water','dryer','cloth','paint','mud'].map(n=>'icon-'+n)];
-const FILES=['./','./index.html','./style.css','./art.js','./audio.js','./motor.js','./game.js','./vendor/phaser.min.js',
+const FILES=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./motor.js','./game.js','./vendor/phaser.min.js',
   './manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',...ASSETS.map(n=>'./assets/'+n+'.webp')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([

@@ -27,11 +27,11 @@ class Scene{
 const Phaser={Scene,Physics:{Matter:{Matter:M}},Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const audio={play(){},layers(){},stop(){},unlock(){}};
 const ctx=vm.createContext({Phaser,MotorAudio:audio,window:{devicePixelRatio:1},Math,Map,console});
-vm.runInContext(fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
 const wash=new Wash({type:3,color:1,tool:'sponge',size:1},()=>{});
 wash.create();
-for(let x=180;x<820;x+=25)for(let y=220;y<440;y+=25)wash.apply({id:1,x,y});
+for(let x=160;x<840;x+=15)for(let y=30;y<450;y+=15)wash.apply({id:1,x,y});
 assert.ok(wash.finished,'wash can be completed by rubbing');
 wash.state.tool='mud';wash.apply({id:1,x:500,y:350});assert.equal(wash.finished,false);
 wash.state.tool='foam';wash.apply({id:1,x:500,y:350});assert.ok(wash.foam.length);
@@ -52,7 +52,7 @@ for(const b of [track.chassis,...track.wheels])assert.ok(Number.isFinite(b.posit
 const distance=Math.round(track.chassis.position.x);
 track.jump();track.roll();track.reset();
 const assets=fs.readdirSync(path.join(root,'assets'));
-for(const n of ['wash','landscape','wheel-0','wheel-1','bodies-0','bodies-1','bodies-2','bodies-3','icon-sponge','icon-brush','icon-foam','icon-water','icon-dryer','icon-cloth','icon-paint','icon-mud']){
+for(const n of ['wash','landscape','soil','preview-wash','preview-track',...Array.from({length:4},(_,i)=>'body-'+i),...Array.from({length:8},(_,i)=>'wheel-'+Math.floor(i/2)+'-'+i%2),'icon-sponge','icon-brush','icon-foam','icon-water','icon-dryer','icon-cloth','icon-paint','icon-mud']){
   assert.ok(assets.includes(n+'.webp'),n+' exists');
   const buf=fs.readFileSync(path.join(root,'assets',n+'.webp'));
   assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.toString('ascii',8,12),'WEBP');

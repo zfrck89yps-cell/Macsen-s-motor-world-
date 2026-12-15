@@ -4,11 +4,12 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['dryer','Dryer'],['cloth','Polish'],['paint','Paint'],['mud','Mud']];
-  const version='2.0.0';
+  const version='3.0.0';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:1};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
-  const icon=(n)=>Art.icon(n);
+  const icon=(n)=>['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
+    ? '<img class="toolArt" alt="" src="./assets/icon-'+n+'.webp">' : Art.icon(n);
   function soundButton(){return '<button class="round" id="soundBtn" aria-label="'+(MotorAudio.isEnabled()?'Mute sound':'Enable sound')+'">'+icon(MotorAudio.isEnabled()?'sound':'mute')+'</button>'}
   function header(){
     if(page==='home')return '<header class="top"><div class="brand">'+Art.badge()+'<span>Macsen’s Motor World</span></div><div class="headerActions"><button class="round" id="settingsBtn" aria-label="Grown-up settings"><span class="gear">⚙</span></button>'+soundButton()+'</div></header>';
@@ -25,8 +26,8 @@
   }
   function home(){
     app.innerHTML=header()+'<section class="home"><h1>Choose a game</h1><div class="cards">'+
-      '<button class="tile" id="washTile"><span class="art">'+Art.washScene().replace('xMidYMid meet','xMidYMid slice').replace('<g id="car" transform="translate(156 181) scale(1.09)"></g>','<g transform="translate(156 181) scale(1.09)">'+Art.vehicle(3,Art.colors[0],'tilewash').replace('<svg ','<svg width="630" height="265" ')+'</g>')+'</span><strong>Car Wash</strong></button>'+
-      '<button class="tile" id="trackTile"><span class="art">'+Art.trackScene().replace('xMidYMid meet','xMidYMid slice').replace('<g id="truck"></g>','<g transform="translate(180 188) scale(.93)">'+Art.vehicle(3,Art.colors[1],'tiletrack').replace('<svg ','<svg width="630" height="265" ')+'</g>')+'</span><strong>Monster Track</strong></button></div><div class="parentUpdate">Version '+version+'</div></section>';
+      '<button class="tile" id="washTile"><span class="art"><img alt="" src="./assets/preview-wash.webp"></span><strong>Car Wash</strong></button>'+
+      '<button class="tile" id="trackTile"><span class="art"><img alt="" src="./assets/preview-track.webp"></span><strong>Monster Track</strong></button></div><div class="parentUpdate">Version '+version+'</div></section>';
     bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('wash')};id('trackTile').onclick=()=>{MotorAudio.play();go('track')};
   }
   function settings(){

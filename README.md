@@ -12,7 +12,7 @@ The truck drives automatically. Tap or hold to boost, swipe up to jump, swipe do
 
 ## Design and performance
 
-Original illustrated sprites are supplied as local WebP atlases with separate wheels. The scene uses parallax clouds, particles, subtle impact shake and layered synthesized sound. The renderer is capped at 1440 × 1080 pixels and targets 60 FPS. Actual frame rate depends on the device and needs measurement on the physical iPad. Sound can be muted, and grown-up settings show the version and update control.
+Rendered vehicle and environment artwork is supplied as local WebP atlases with separate wheels. The scene uses particles, subtle impact shake and layered synthesized sound. The renderer is capped at 1440 × 1080 pixels and targets 60 FPS. Actual frame rate depends on the device and needs measurement on the physical iPad. Sound can be muted, and grown-up settings show the version and update control.
 
 No ads, purchases, analytics or game accounts. The service worker precaches the game for offline use after an initial successful online load. iPad installation and offline play still require physical-device verification.
 
@@ -29,7 +29,7 @@ Open `http://localhost:8000`. Service workers require HTTPS or localhost. The te
 
 ## Rebuild artwork
 
-The checked-in WebP assets are generated from the original vectors in `art.js`. To rebuild them, install Inkscape and Python Pillow, then run `python3 scripts/rasterize.py`. No build step is required to play.
+The checked-in WebP assets are ready to use. To regenerate them from the original rendered PNGs, install Pillow and numpy, then run `python3 scripts/prepare-art.py /path/to/generated_images`. The script expects the original image filenames containing the IDs listed in its vehicle and environment definitions. No build step is required to play.
 
 ## Publish
 
