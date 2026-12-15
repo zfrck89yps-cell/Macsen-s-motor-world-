@@ -24,7 +24,7 @@ const Motor = (() => {
         [MotorCourses.themes[i].bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','sticker-star'].forEach(img);
       }
     }
-    washKeys(t){return ['wash-body-'+t,'panel-detail-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1']}
+    washKeys(t){return ['wash-body-'+t,'panel-v8-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1']}
     
     base(){
       this.input.addPointer(9);
@@ -160,12 +160,12 @@ const Motor = (() => {
       this.brushes=[72,834].map((x,i)=>({x,tile:this.add.sprite(x,88,'brush-spin-'+i,0).setOrigin(0).setDepth(-1).setVisible(false),speed:0,phase:0}));
       this.nozzles=[250,415,585,750].map((x,i)=>({x,y:78,kind:i%2?'rain':'steam',until:0,next:0}));
       this.queuedAssets=new Set();this.switching=false;
-      this.spray=[];this.pendingSound=new Map();
+      this.spray=[];
       this.car=this.vehicle(this.state.type,this.state.color,WX,WY,WS);
       this.paintTex=this.textures.createCanvas('wash-paint',945,600);
       this.mudTex=this.textures.createCanvas('wash-mud',945,600);
       this.decalTex=this.textures.createCanvas('wash-decals',945,600);
-      this.decalImage=this.add.image(WX,WY,'wash-decals').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(4);
+      this.decalImage=this.add.image(WX,WY,'wash-decals').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(6);
       this.stampCanvas=document.createElement('canvas');this.stampCanvas.width=945;this.stampCanvas.height=600;
       this.paintImage=this.add.image(WX,WY,'wash-paint').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(2);
       this.mudImage=this.add.image(WX,WY,'wash-mud').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(5);
@@ -173,7 +173,7 @@ const Motor = (() => {
       this.coatCanvas=document.createElement('canvas');this.coatCanvas.width=945;this.coatCanvas.height=600;
       this.maskCanvas=document.createElement('canvas');this.maskCanvas.width=189;this.maskCanvas.height=120;
       this.hitCanvas=document.createElement('canvas');this.hitCanvas.width=945;this.hitCanvas.height=600;
-      this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
+      this.foamG=this.add.graphics().setDepth(7);this.beacon=this.add.graphics().setDepth(8);
       this.reset();this.base();MotorAudio.warmWash();
       this.bindGestures({
         down:p=>{MotorAudio.unlock();this.activeTouches.set(p.id,p);this.apply(p,true)},
@@ -186,7 +186,7 @@ const Motor = (() => {
       });
       this.events.once('shutdown',()=>this.cursors.clear());
     }
-    release(p){if(this.pendingSound?.has(p.id)){MotorAudio.play(this.pendingSound.get(p.id));this.pendingSound.delete(p.id)}this.activeTouches.delete(p.id);const c=this.cursors.get(p.id);if(c)c.destroy();this.cursors.delete(p.id)}
+    release(p){this.activeTouches.delete(p.id);const c=this.cursors.get(p.id);if(c)c.destroy();this.cursors.delete(p.id)}
     source(key,frame){const f=this.textures.get(key).get(frame);return {image:f.source.image,x:f.cutX,y:f.cutY,w:f.cutWidth,h:f.cutHeight}}
     drawFrame(ctx,f){ctx.drawImage(f.image,f.x,f.y,f.w,f.h,0,0,945,600)}
     rebuildHit(){
@@ -239,7 +239,7 @@ const Motor = (() => {
       });
     }
     rebuildPanel(){
-      const ctx=this.panelCanvas.getContext('2d'),f=this.source('panel-detail-'+this.state.type);
+      const ctx=this.panelCanvas.getContext('2d'),f=this.source('panel-v8-'+this.state.type);
       ctx.clearRect(0,0,945,600);this.drawFrame(ctx,f);
       const image=ctx.getImageData(0,0,945,600),d=image.data;
       const hex=parseInt(Art.colors[this.state.color].slice(1),16);
@@ -269,28 +269,39 @@ const Motor = (() => {
     }
     decalAt(x,y){
       const px=x*1.5,py=y*1.5;
-      const inside=(cx,cy,r)=>{
-        const check=(xx,yy)=>{
-          const ix=Math.round(xx),iy=Math.round(yy);
-          return ix>=0&&ix<945&&iy>=0&&iy<600&&this.panelAlpha[(iy*945+ix)*4+3]>180;
-        };
-        if(!check(cx,cy))return false;
-        for(const f of [.5,1])for(let i=0;i<16;i++){
-          const a=i*Math.PI/8;if(!check(cx+Math.cos(a)*r*f,cy+Math.sin(a)*r*f))return false;
+      const alpha=(xx,yy)=>{
+        const ix=Math.round(xx),iy=Math.round(yy);
+        return ix>=0&&ix<945&&iy>=0&&iy<600?this.panelAlpha[(iy*945+ix)*4+3]:0;
+      };
+      const fits=(cx,cy,size)=>{
+        if(alpha(cx,cy)<180)return false;
+        for(const f of [.5,1])for(let i=0;i<12;i++){
+          const a=i*Math.PI/6,r=size*.51*f;
+          if(alpha(cx+Math.cos(a)*r,cy+Math.sin(a)*r)<180)return false;
         }
         return true;
       };
-      let size=54;while(size>=22&&!inside(px,py,size*.53))size-=4;
-      if(size<22)return;
-      // A new sticker replaces a nearby one, keeping the artwork readable.
-      this.stickers=this.stickers.filter(s=>Math.hypot(s.x-px,s.y-py)>(s.size+size)*.48);
-      this.stickers.push({x:px,y:py,size,key:'decal-'+(this.state.sticker||'flag')});
+      // Find a nearby clear patch of bodywork when tapping an edge or trim.
+      let spot=null;
+      for(const size of [54,42,30,22]){
+        for(let r=0;r<=60&&!spot;r+=5){
+          const count=r?24:1;
+          for(let i=0;i<count;i++){
+            const a=i*Math.PI*2/count,cx=px+Math.cos(a)*r,cy=py+Math.sin(a)*r;
+            if(fits(cx,cy,size)){spot={x:cx,y:cy,size};break}
+          }
+        }
+        if(spot)break;
+      }
+      if(!spot)return false;
+      this.stickers=this.stickers.filter(s=>Math.hypot(s.x-spot.x,s.y-spot.y)>(s.size+spot.size)*.48);
+      this.stickers.push({...spot,key:'decal-'+(this.state.sticker||'flag')});
       if(this.stickers.length>24)this.stickers.shift();
       const out=this.decalTex.context;out.clearRect(0,0,945,600);
       for(const s of this.stickers){
         const f=this.source(s.key);out.drawImage(f.image,f.x,f.y,f.w,f.h,s.x-s.size/2,s.y-s.size/2,s.size,s.size);
       }
-      this.decalTex.refresh();
+      this.decalTex.refresh();return true;
     }
     spinBrush(b,delta){
       if(b.speed<=.5){b.tile.setVisible(false);return}
@@ -356,6 +367,7 @@ const Motor = (() => {
       if(this.switching)return;
       const onCar=this.hit(x,y);
       if(!onCar){
+        if(tool==='sticker'&&first&&this.decalAt(x,y)){MotorAudio.play('sticker');return}
         if(this.nozzle(w.x,w.y))return;
         for(const b of this.brushes)if(w.x>=b.x&&w.x<=b.x+96&&w.y>=88&&w.y<=392){b.speed=36;return}
         if(first){this.burst(w.x,w.y,'water',18);MotorAudio.play('water')}
@@ -366,7 +378,7 @@ const Motor = (() => {
       cursor.setPosition(w.x,w.y);
       if(tool==='paint')this.paintAt(x,y);
       else if(tool==='sticker'&&first){
-        this.decalAt(x,y);MotorAudio.play('sticker');
+        if(this.decalAt(x,y))MotorAudio.play('sticker');
       }else if(tool==='wheels'&&first){
         const wheels=SpriteMeta[this.state.type].wheels;
         const i=wheels.reduce((best,v,j)=>Math.hypot(x-v.x,y-v.y)<Math.hypot(x-wheels[best].x,y-wheels[best].y)?j:best,0);
@@ -382,7 +394,7 @@ const Motor = (() => {
       }
       if(first){
         const [x0,,x1]=SpriteMeta[this.state.type].bounds,zone=(x-x0)/(x1-x0);
-        this.pendingSound.set(p.id,zone<.24?'exhaust':zone>.76?'engine':'horn');
+        MotorAudio.playCar(zone<.24?'exhaust':zone>.76?'engine':'horn');
       }
     }
     update(time,delta){

@@ -1,8 +1,8 @@
-/* Audio is unlocked by a touch/click. Vehicle sounds are synthesized locally
-   so they work on the first tap without waiting for any downloads. */
+/* Audio is unlocked by a touch/click. Wash vehicle samples are warmed on entry. */
 const MotorAudio=(()=>{
   let ctx,master,enabled=true,engine,toolLoop,toolName='';
   const buffers={},loads={};
+  let carQueue=[],lastCar=0;
   function unlock(){
     if(!enabled)return Promise.resolve(false);
     try{
@@ -10,8 +10,10 @@ const MotorAudio=(()=>{
         const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.resolve(false);
         ctx=new AC();master=ctx.createGain();master.gain.value=.5;master.connect(ctx.destination);
       }
-      if(ctx.state!=='running')return ctx.resume().then(()=>ctx.state==='running').catch(()=>false);
-      return Promise.resolve(true);
+      if(ctx.state!=='running')return ctx.resume().then(()=>{
+        const ok=ctx.state==='running';if(ok)flushCar();return ok;
+      }).catch(()=>false);
+      flushCar();return Promise.resolve(true);
     }catch(_){return Promise.resolve(false)}
   }
   function sample(name){
@@ -34,6 +36,20 @@ const MotorAudio=(()=>{
   function warmWash(){
     unlock().then(ok=>{if(ok)for(const name of washNames)sample('wash-'+name)});
   }
+  function flushCar(){
+    if(!ctx||ctx.state!=='running'||!enabled)return;
+    const queued=carQueue;carQueue=[];
+    for(const q of queued)if(Date.now()-q.time<1800){
+      sample('wash-'+q.name).then(b=>{if(b&&enabled&&ctx.state==='running')voice(b,.48)});
+    }
+  }
+  function playCar(name){
+    if(!enabled||!['engine','exhaust','horn'].includes(name))return;
+    const now=Date.now();if(now-lastCar<140)return;lastCar=now;
+    carQueue.push({name,time:now});
+    // A suspended iPad audio context may resume on the following touchend.
+    unlock().then(ok=>{if(ok)flushCar()});
+  }
   function play(kind='tap'){
     if(!enabled)return;
     const map={tap:'sticker',splash:'water',clean:'finish',roll:'jump',siren:'horn'},name=map[kind]||kind;
@@ -53,6 +69,6 @@ const MotorAudio=(()=>{
     if(name!==toolName){stopLoop(toolLoop);toolLoop=null;toolName=name;if(name)sample('wash-'+name).then(()=>{})}
     if(name&&!toolLoop&&buffers['wash-'+name])toolLoop=voice(buffers['wash-'+name],.24,true);
   }
-  function stop(){stopLoop(engine);stopLoop(toolLoop);engine=null;toolLoop=null;toolName=''}
-  return {unlock,set,layers,play,stop,warmWash,isEnabled:()=>enabled};
+  function stop(){carQueue=[];stopLoop(engine);stopLoop(toolLoop);engine=null;toolLoop=null;toolName=''}
+  return {unlock,set,layers,play,playCar,stop,warmWash,isEnabled:()=>enabled};
 })();

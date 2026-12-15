@@ -1,12 +1,12 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v7.0.0';
+const VERSION='motor-world-v8.0.0';
 const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./sprites.js','./courses.js','./game.js',
   './manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   ...['preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',
   ...['flag','flame','bolt','rocket','trophy','gear'].map(n=>'decal-'+n),
   ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n),
-  ...Array.from({length:4},(_,t)=>['wash-body-'+t,'panel-detail-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1',
+  ...Array.from({length:4},(_,t)=>['wash-body-'+t,'panel-v8-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1',
     ...Array.from({length:5},(_,k)=>'rim-detail-'+t+'-'+(k+1))]).flat()];
 const TRACK=['landscape','course-desert','course-snow','course-jungle','course-city','course-space','sticker-star',
   ...Array.from({length:6},(_,i)=>['racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1']).flat()];
