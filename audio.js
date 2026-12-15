@@ -19,7 +19,7 @@ const MotorAudio = (() => {
       if(ctx.state==='suspended')ctx.resume().catch(()=>{});
     }catch(_){}
   }
-  function set(enabledValue){enabled=enabledValue;if(master)master.gain.setTargetAtTime(enabled?.45:0,ctx.currentTime,.04);if(enabled)unlock()}
+  function set(enabledValue){enabled=enabledValue;if(master)master.gain.setTargetAtTime(enabled ? .45 : 0,ctx.currentTime,.04);if(enabled)unlock()}
   function layers(speed=0,tool=''){
     if(!ctx)return;
     const t=ctx.currentTime;
@@ -27,7 +27,7 @@ const MotorAudio = (() => {
     engineGain.gain.setTargetAtTime(speed ? .055 : 0,t,.1);
     const active=['water','foam','dryer','brush','sponge'].includes(tool);
     filter.frequency.setTargetAtTime(tool==='dryer'?450:tool==='water'?2200:900,t,.08);
-    noiseGain.gain.setTargetAtTime(active?.055:0,t,.06);
+    noiseGain.gain.setTargetAtTime(active ? .055 : 0,t,.06);
   }
   function play(kind='tap'){
     if(!enabled)return;unlock();if(!ctx)return;
@@ -35,7 +35,7 @@ const MotorAudio = (() => {
     notes.forEach((hz,i)=>{
       const t=ctx.currentTime+i*.075,o=ctx.createOscillator(),g=ctx.createGain();
       o.type=kind==='crush'?'sawtooth':'triangle';o.frequency.setValueAtTime(hz,t);
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(kind==='crush'?.065:.085,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(kind==='crush' ? .065 : .085,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
       o.connect(g);g.connect(master);o.start(t);o.stop(t+.15);
     });
   }

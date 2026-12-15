@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
       - name: Check and prepare site
         run: |
           node --check game.js
@@ -28,6 +27,7 @@ jobs:
           mkdir _site
           cp index.html style.css art.js audio.js motor.js game.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
           cp -R assets vendor _site/
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -36,6 +36,7 @@ assert.ok(wash.finished,'wash can be completed by rubbing');
 wash.state.tool='mud';wash.apply({id:1,x:500,y:350});assert.equal(wash.finished,false);
 wash.state.tool='foam';wash.apply({id:1,x:500,y:350});assert.ok(wash.foam.length);
 wash.state.tool='dryer';wash.apply({id:1,x:500,y:350});
+wash.state.tool='paint';wash.apply({id:1,x:500,y:350});
 const track=new Track({type:3,color:1},()=>{});track.create();
 let sawLoop=false,crushed=false;
 for(let i=0;i<5000;i++){
@@ -48,6 +49,7 @@ assert.ok(track.chassis.position.x>2200,'automatic driving crosses a full course
 assert.ok(sawLoop,'loop is reachable');
 assert.ok(crushed,'obstacles can be crushed');
 for(const b of [track.chassis,...track.wheels])assert.ok(Number.isFinite(b.position.x)&&Number.isFinite(b.position.y));
+const distance=Math.round(track.chassis.position.x);
 track.jump();track.roll();track.reset();
 const assets=fs.readdirSync(path.join(root,'assets'));
 for(const n of ['wash','landscape','wheel-0','wheel-1','bodies-0','bodies-1','bodies-2','bodies-3','icon-sponge','icon-brush','icon-foam','icon-water','icon-dryer','icon-cloth','icon-paint','icon-mud']){
@@ -56,4 +58,4 @@ for(const n of ['wash','landscape','wheel-0','wheel-1','bodies-0','bodies-1','bo
   assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.toString('ascii',8,12),'WEBP');
 }
 assert.ok(fs.statSync(path.join(root,'vendor/phaser.min.js')).size>1000000);
-console.log('Scene, physics and asset checks passed', {distance:Math.round(track.chassis.position.x)});
+console.log('Scene, physics and asset checks passed', {distance});

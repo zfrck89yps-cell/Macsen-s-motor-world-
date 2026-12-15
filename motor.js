@@ -71,6 +71,11 @@ const Motor = (() => {
       this.add.image(0,0,'wash').setOrigin(0).setDisplaySize(C,H);
       this.shadow=this.add.ellipse(500,433,600,22,0x183b59,.18);
       this.car=this.vehicle(this.state.type,this.state.color,156,181,1.09);
+      this.paintG=this.add.graphics().setDepth(2);
+      this.paintMask=this.add.graphics().setVisible(false);
+      const panel=[[45,139],[75,124],[155,113],[420,113],[545,125],[585,148],[585,170],[531,170],[512,151],[464,151],[445,174],[178,174],[157,151],[111,151],[90,173],[45,173]];
+      this.paintMask.fillStyle(0xffffff).fillPoints(panel.map(([x,y])=>new Phaser.Geom.Point(156+x*1.09,181+y*1.09)),true);
+      this.paintG.setMask(this.paintMask.createGeometryMask());
       this.dirtG=this.add.graphics().setDepth(5);this.foamG=this.add.graphics().setDepth(6);this.beacon=this.add.graphics().setDepth(7);
       this.reset();this.base();
       this.input.on('pointerdown',p=>{MotorAudio.unlock();this.activeTouches.set(p.id,p);this.apply(p,true)});
@@ -82,10 +87,10 @@ const Motor = (() => {
     release(p){this.activeTouches.delete(p.id);const c=this.cursors.get(p.id);if(c)c.destroy();this.cursors.delete(p.id)}
     reset(){
       this.dirt=initialSpots.map(([x,y,r])=>({x,y,r,power:1,seed:Math.random()*10}));
-      this.foam=[];this.finished=false;this.drawDirt();this.notify('Tap or rub the vehicle');
+      this.foam=[];this.finished=false;this.paintG.clear();this.drawDirt();this.notify('Tap or rub the vehicle');
     }
     setVehicle(){this.changeVehicle(this.car,this.state.type,this.state.color);this.reset()}
-    setColor(){this.changeVehicle(this.car,this.state.type,this.state.color)}
+    setColor(){ /* Colour is applied by touching the body with Paint. */ }
     drawDirt(){
       if(!this.dirtG)return;
       const g=this.dirtG;g.clear();
@@ -106,14 +111,18 @@ const Motor = (() => {
       if(!cursor){cursor=this.add.image(w.x+24,w.y-24,'tool-'+tool).setDisplaySize(52,52).setDepth(60);this.cursors.set(p.id,cursor)}
       cursor.setTexture('tool-'+tool).setPosition(w.x+24,w.y-24);
       const onCar=x>=15&&x<=610&&y>=20&&y<=240;
-      if(tool==='paint'&&onCar){this.setColor()}
+      if(tool==='paint'&&onCar){
+        const palette=[0xf45b46,0x2d93ed,0xf5b82e,0x38b982,0x9969e6,0xec65a1];
+        this.paintG.fillStyle(palette[this.state.color],.82);
+        this.paintG.fillCircle(w.x,w.y,26*[.65,1,1.45][this.state.size??1]);
+      }
       else if(tool==='foam'&&onCar){
         for(let i=0;i<4;i++)this.foam.push({x:w.x+(Math.random()-.5)*45,y:w.y+(Math.random()-.5)*30,r:6+Math.random()*10});
         if(this.foam.length>180)this.foam.splice(0,this.foam.length-180);
       }else if(tool==='mud'&&onCar){
         this.dirt.push({x,y,r:20,power:1,seed:Math.random()*10});if(this.dirt.length>100)this.dirt.shift();this.finished=false;
       }else if(['sponge','brush','water','cloth','dryer'].includes(tool)&&onCar){
-        const radius=(tool==='water'?78:tool==='brush'?68:60)*[.65,1,1.45][this.state.size||1];
+        const radius=(tool==='water'?78:tool==='brush'?68:60)*[.65,1,1.45][this.state.size??1];
         if(tool!=='dryer')for(const d of this.dirt)if(Math.hypot(d.x-x,d.y-y)<radius+d.r*.4)d.power=Math.max(0,d.power-(first?.65:.27));
         this.foam=this.foam.filter(b=>Math.hypot(b.x-w.x,b.y-w.y)>radius);
         if(tool==='water'||tool==='brush'||tool==='sponge')for(const wheel of this.car.wheels)wheel.rotation+=.08;
@@ -214,7 +223,7 @@ const Motor = (() => {
     }
     reset(){
       if(!this.chassis)return;
-      this.guide=null;this.rollTime=0;this.badTime=0;this.boostTime=0;
+      this.guide=null;this.rollTime=0;this.badTime=0;this.boostTime=0;this.mask(0xffffffff);
       this.placeRig(280,336,0,0);this.lastLoop=-1;
       this.cameras.main.centerOn(500,280);this.notify('Tap, hold or swipe');
     }
@@ -235,6 +244,7 @@ const Motor = (() => {
       for(const [k,ch] of this.chunks)if(k<current-2){
         ch.g.destroy();for(const b of ch.bodies)this.matter.world.remove(b);
         for(const o of ch.props){if(o.g.active)o.g.destroy();if(!o.dead)this.matter.world.remove(o.body)}
+        this.obstacles=this.obstacles.filter(o=>!ch.props.includes(o));
         this.chunks.delete(k);
       }
     }

@@ -4,7 +4,7 @@ A landscape-first, touch-only vehicle playground for Macsen’s 8th-generation i
 
 ## Car Wash
 
-Choose a car, pickup, rescue vehicle or monster truck. Use the sponge, brush, foam, water, dryer, polish, paint and mud tools in any order. Tap, hold or rub with multiple fingers. Select a tool size and six paint colours. Wheels rotate during cleaning, rescue lights flash, and a clean vehicle triggers a celebration. Again restores the mud.
+Choose a car, pickup, rescue vehicle or monster truck. Use the sponge, brush, foam, water, dryer, polish, paint and mud tools in any order. Tap, hold or rub with multiple fingers. Select a tool size and six paint colours. Paint directly onto the body with the brush. Wheels rotate during cleaning, rescue lights flash, and a clean vehicle triggers a celebration. Again restores the mud.
 
 ## Monster Track
 
