@@ -1,5 +1,5 @@
 /* Bump VERSION whenever any deployed file changes. */
-const VERSION='motor-world-v5.0.0';
+const VERSION='motor-world-v5.0.1';
 const ASSETS=['wash-open','course-jungle','course-city','course-space',
   ...Array.from({length:6},(_,i)=>'racer-'+i),...Array.from({length:6},(_,i)=>['racewheel-'+i+'-0','racewheel-'+i+'-1']).flat(),...Array.from({length:6},(_,i)=>'preview-course-'+i),
   ...['flag','number','flame','stripe','wing','rally'].map(n=>'decal-'+n),

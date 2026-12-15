@@ -15,7 +15,7 @@ function context(){
 function canvas(){const ctx=context();return {getContext:()=>ctx}}
 // Chainable rendering adapter.
 function object(){
-  let proxy;const o={x:0,y:0,active:true,list:[],add(v){this.list.push(...(Array.isArray(v)?v:[v]));return this},
+  let proxy;const o={x:0,y:0,rotation:0,active:true,list:[],add(v){this.list.push(...(Array.isArray(v)?v:[v]));return this},
     setPosition(x,y){this.x=x;this.y=y;return proxy},setVisible(v){this.visible=v;return proxy},
     setRotation(r){this.rotation=r;return proxy},destroy(){this.active=false}};
   proxy=new Proxy(o,{get(o,k){return k in o?o[k]:(()=>proxy)}});return proxy;
@@ -93,3 +93,8 @@ cacheFiles=swctx.files;
 for(const f of cacheFiles)assert.ok(fs.existsSync(path.join(root,f)), 'Missing cache file '+f);
 assert.ok(fs.existsSync(path.join(root,'sounds','steam.wav')));
 console.log('Six distinct truck assets, loop joins, and offline cache passed');
+
+const ui=fs.readFileSync(path.join(root,'game.js'),'utf8');
+for(const id of ['coursesBtn','boostBtn','jumpBtn','rollBtn','againBtn'])
+  assert.ok(ui.includes('id="'+id+'"'), 'Missing control '+id);
+console.log('Track control markup passed');

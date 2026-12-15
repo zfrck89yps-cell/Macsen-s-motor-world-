@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='5.0.0';
+  const version='5.0.1';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -113,7 +113,7 @@
   function play(){
     const state=page==='wash'?wash:track;
     const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):
-      '<button class="tool boostBtn" id="boostBtn"><span class="boostSymbol">▶</span><span>Boost</span></button><button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button>';
+      '<button class="tool boostBtn" id="boostBtn"><span class="boostSymbol">▶</span><span>Boost</span></button><button class="tool" id="jumpBtn">'+icon('jump')+'<span>Jump</span></button><button class="tool" id="rollBtn">'+icon('roll')+'<span>Roll</span></button><button class="smallAction" id="coursesBtn">Courses</button>';
     app.innerHTML=header()+'<section class="play '+(page==='wash'?'washPlay':'')+'"><div class="scene" id="scene"><div class="sceneHint" id="hint">'+(page==='wash'?'Tap or rub the vehicle':'Tap, hold or swipe')+'</div>'+(page==='track'?'<div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div>':'')+'</div><div class="options" id="options"></div><div class="dock">'+dock+
       '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
     bindHeader();options(state);

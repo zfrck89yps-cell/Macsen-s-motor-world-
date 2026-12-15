@@ -31,6 +31,7 @@ const Motor = (() => {
       this.scale.on('resize',()=>this.fit());
       this.fx=this.add.graphics().setDepth(50);
       this.events.once('shutdown',()=>{this.activeTouches.clear();MotorAudio.stop()});
+      this.sys.game.canvas.parentElement?.querySelector('.sceneLoading')?.remove();
       this.ready=true;
     }
     fit(){
@@ -107,8 +108,10 @@ const Motor = (() => {
         if(p.effect){
           const a=Math.max(0,Math.min(1,p.life/p.max)),r=p.r*(.6+.4*a);
           if(p.effect==='fire'||p.effect==='nitro'){
-            g.fillStyle(p.color,a*.88);g.fillTriangle(p.x-r*2.8,p.y,p.x+r*.6,p.y-r,p.x+r*.6,p.y+r);
-            g.fillCircle(p.x,p.y,r*.7);
+            const c=Math.cos(p.dir||0),s=Math.sin(p.dir||0);
+            const pt=(u,v)=>[p.x+u*c-v*s,p.y+u*s+v*c];
+            const v=[...pt(-r*2.8,0),...pt(r*.6,-r),...pt(r*.6,r)];
+            g.fillStyle(p.color,a*.88);g.fillTriangle(...v);g.fillCircle(p.x,p.y,r*.7);
           }else if(p.effect==='bubbles'){
             g.fillStyle(p.color,a*.22);g.fillCircle(p.x,p.y,r);
             g.lineStyle(1.6,p.color,a*.85);g.strokeCircle(p.x,p.y,r);
@@ -150,11 +153,11 @@ const Motor = (() => {
   class Wash extends Base{
     constructor(state,notify){super('wash');this.state=state;this.notify=notify;this.cursors=new Map();this.elapsed=0;this.finished=false;this.stickers=[]}
     create(){
-      this.bg=this.add.image(500,280,'wash-open').setDisplaySize(C,H);
+      this.bg=this.add.image(500,280,'wash-open').setDisplaySize(C,H).setDepth(-3);
       this.shadow=this.add.ellipse(500,516,705,20,0x163b50,.3);
       this.brushes=[['left',75],['right',838]].map(([side,x])=>{
         const key='spin-'+side,tex=this.textures.createCanvas(key,88,282);
-        const tile=this.add.image(x,100,key).setOrigin(0).setDepth(1).setVisible(false);
+        const tile=this.add.image(x,100,key).setOrigin(0).setDepth(-1).setVisible(false);
         const source=this.textures.get('wash-brush-'+side).getSourceImage();
         return {x,tile,tex,source,speed:0,phase:0,frame:0};
       });
@@ -491,9 +494,9 @@ const Motor = (() => {
       this.car.setPosition(-(w[0].x+w[1].x)/2*TS,-(w[0].y+w[1].y)/2*TS);
     }
     setColor(){this.setVehicle()}
-    setEffect(){this.feedback('Effect changed');this.emitEffect(this.rig.x-90,this.rig.y,40)}
+    setEffect(){this.feedback('Effect changed');this.tailEffect(40)}
     feedback(msg){this.notify(msg);this.feedbackUntil=this.time.now+850}
-    boost(){if(this.done)return;this.boostTime=1.5;this.feedback('Boost!');this.emitEffect(this.rig.x-80,this.rig.y+20,18)}
+    boost(){if(this.done)return;this.boostTime=1.5;this.feedback('Boost!');this.tailEffect(18)}
     holdBoost(){if(!this.done){this.boostHeld=true;this.boost()}}
     releaseBoost(){this.boostHeld=false}
     jump(){
@@ -502,14 +505,19 @@ const Motor = (() => {
       this.emitEffect(this.rig.x,this.rig.y+28,24);MotorAudio.play('jump');
     }
     roll(){if(this.done||this.rollTime>0)return;this.rollTime=.85;if(!this.jumpTime)this.jumpTime=.85;this.feedback('Roll!');MotorAudio.play('jump')}
-    emitEffect(x,y,count=4){
+    tailEffect(count){
+      const a=this.rig.rotation||0,c=Math.cos(a),s=Math.sin(a);
+      this.emitEffect(this.rig.x-165*c+20*s,this.rig.y-165*s-20*c,count,a);
+    }
+    emitEffect(x,y,count=4,dir=0){
       const effect=this.state.effect||'fire';
       const palettes={fire:[0xff5722,0xff9d1c,0xffdd42,0xfff4bd],nitro:[0x23c9ff,0x7664ff,0x8ffaff],dust:[0xa66c38,0xe0a663],rainbow:[0xff5263,0xffa731,0xffdf48,0x48d79b,0x4baaff,0xb66cff],bubbles:[0x8de5ff,0xc1b6ff],stars:[0xffda50,0xff86c8],glow:[0x53f3ff,0x9b83ff]};
       const colors=palettes[effect]||palettes.dust;
       for(let i=0;i<count;i++){
         const life=.65+Math.random()*.65,index=(this.effectIndex||0)%colors.length;this.effectIndex=(this.effectIndex||0)+1;
+        const speed=90+Math.random()*210,side=(Math.random()-.5)*50;
         this.particles.push({x:x+Math.random()*15,y:y+(effect==='rainbow'?(index-2.5)*9:(Math.random()-.5)*35),
-          vx:-90-Math.random()*210,vy:effect==='bubbles'?-55-Math.random()*45:(Math.random()-.5)*50,
+          vx:-speed*Math.cos(dir)-side*Math.sin(dir),vy:-speed*Math.sin(dir)+side*Math.cos(dir),dir,
           life,max:life,color:colors[index],r:effect==='dust'?9+Math.random()*12:6+Math.random()*9,effect});
       }
       if(this.particles.length>350)this.particles.splice(0,this.particles.length-350);
@@ -555,7 +563,7 @@ const Motor = (() => {
           const bx=this.rig.x+300+Math.random()*280,by=70+Math.random()*140;
           this.burst(bx,by,'spark',32);
         }
-        this.trailTime+=dt;if(this.trailTime>.035){this.trailTime=0;this.emitEffect(this.rig.x-90,this.rig.y+24,fast?12:7)}
+        this.trailTime+=dt;if(this.trailTime>.035){this.trailTime=0;this.tailEffect(fast?12:7)}
         if(this.distance>=this.course.finish){
           this.done=true;this.boostHeld=false;this.activeTouches.clear();this.burst(this.rig.x,this.rig.y,'spark',90);
           MotorAudio.play('clean');this.notify('Finished!');
@@ -570,6 +578,7 @@ const Motor = (() => {
   function mount(kind,host,state,notify,report){
     destroy();
     const [w,h]=dimensions(host),Scene=kind==='wash'?Wash:Track;
+    const loading=document.createElement('div');loading.className='sceneLoading';loading.textContent='Loading…';host.appendChild(loading);
     current=new Scene(state,notify,report);
     game=new Phaser.Game({
       type:Phaser.AUTO,parent:host,width:w,height:h,backgroundColor:'#b8e9ef',
