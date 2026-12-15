@@ -298,3 +298,23 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   .trackFooter .driveButton svg{width:27px;height:26px}
   .trackFooter .trackActions .smallAction{font-size:9px;padding:2px 4px}
 }
+
+.trackLoading{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;background-color:#245d78;background-size:cover;
+  background-position:center;color:#fff;font-size:clamp(18px,3vw,32px);
+  font-weight:900;text-shadow:0 2px 5px #16344c;
+}
+.trackLoading button{border:2px solid #ffe293;border-radius:14px;padding:10px 20px;background:#ffc54a;color:#173b59;font:inherit}
+.trackFooter .driveButton{min-height:clamp(84px,18vh,180px);gap:4px}
+.trackFooter .driveButton svg{width:clamp(36px,6.5vw,90px);height:clamp(36px,9vh,94px)}
+.trackFooter .driveButton span{font-size:clamp(13px,1.9vw,26px)}
+@media(max-height:520px){
+  .trackFooter .driveButton{min-height:clamp(64px,18vh,94px)}
+  .trackFooter .driveButton svg{width:40px;height:42px}
+}
+@media(max-width:600px){
+  .trackFooter .driveButton{min-height:72px;gap:2px}
+  .trackFooter .driveButton svg{width:28px;height:30px}
+  .trackFooter .driveButton span{font-size:10px}
+}

@@ -19,6 +19,9 @@ const game=context.track;
 function step(n){for(let i=0;i<n;i++){clock+=16.667;frame(clock)}}
 (async()=>{
   game.mount('track',host,{course:0},m=>messages.push(m),p=>reports.push(p));
+  assert.equal(frame,undefined,'race waits for artwork');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(typeof frame,'function','race starts after artwork loads');
   step(70);assert.ok(reports.at(-1)>0,'moves without any input');
   game.call('brake');step(75);const stopped=reports.at(-1);step(30);
   assert.equal(reports.at(-1),stopped,'brake stops the truck');

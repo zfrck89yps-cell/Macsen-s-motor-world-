@@ -29,30 +29,40 @@ const CanvasTrack=(()=>{
           sy=(e.clientY-r.top)*this.canvas.height/r.height;
         const dx=(sx-this.canvas.width/2)/this.zoom,dy=(sy-this.canvas.height/2)/this.zoom;
         const c=Math.cos(this.bank),s=Math.sin(this.bank);
-        this.tapAt(this.cameraX+dx*c+dy*s,280-dx*s+dy*c);
+        this.tapAt(this.cameraX+dx*c+dy*s,this.cameraY-dx*s+dy*c);
       };
       this.canvas.addEventListener('pointerdown',this.tap,{passive:false});
       this.measure();this.reset();
-      this.ready=true;this.last=0;this.frame=t=>this.tick(t);
-      this.raf=requestAnimationFrame(this.frame);
+      this.canvas.style.visibility='hidden';this.last=0;this.frame=t=>this.tick(t);
       const i=state.course||0;
+      this.loading=document.createElement('div');this.loading.className='trackLoading';
+      this.loading.style.backgroundImage='linear-gradient(#123d6044,#123d6077),url("./assets/preview-course-'+i+'.webp")';
+      host.appendChild(this.loading);this.loadScene(i);
+    }
+    loadScene(i){
+      this.loading.textContent='Loading track…';
       Promise.all([this.theme.bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1',
         'track-road-'+i,'track-earth-'+i,'sticker-star'].map(load)).then(images=>{
         if(this.dead)return;
+        if(images.slice(0,4).some(im=>!im)){
+          this.loading.textContent='Track could not load. ';
+          const retry=document.createElement('button');retry.textContent='Try again';
+          retry.onclick=()=>this.loadScene(i);this.loading.appendChild(retry);return;
+        }
         [this.bg,this.body,this.wheel0,this.wheel1,this.road,this.earth,this.star]=images;
-        this.chunks.clear();
-        this.canvas.parentElement?.querySelector('.sceneLoading')?.remove();
+        this.chunks.clear();this.loading.remove();this.canvas.style.visibility='visible';
+        this.ready=true;this.last=0;this.raf=requestAnimationFrame(this.frame);
       });
     }
     measure(){
       const r=this.host.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6,1440/Math.max(1,r.width),1080/Math.max(1,r.height));
       this.canvas.width=Math.max(1,Math.round(r.width*d));this.canvas.height=Math.max(1,Math.round(r.height*d));
-      this.zoom=Math.max(this.canvas.width/1000,this.canvas.height/560);
+      this.zoom=1.12*Math.max(this.canvas.width/1000,this.canvas.height/560);
     }
     reset(){
       this.distance=0;this.speed=330;this.boostTime=0;this.jumpTime=0;this.rollTime=0;
       this.accelerating=false;this.braking=false;this.goPulse=0;this.brakePulse=0;this.done=false;
-      this.particles=[];this.tapIndex=0;this.bank=0;this.cameraX=150;this.lastPct=-1;this.score=0;
+      this.particles=[];this.tapIndex=0;this.bank=0;this.cameraX=150;this.cameraY=280;this.lastPct=-1;this.score=0;
       this.tokens=[];
       for(const sec of this.course.sections)if(sec.kind==='air')for(const f of [.35,.65]){
         const p=this.course.at(sec.start+(sec.end-sec.start)*f);this.tokens.push({x:p.x,y:p.y-64,got:false});
@@ -120,8 +130,9 @@ const CanvasTrack=(()=>{
       const ahead=this.course.at(Math.min(this.course.finish,this.distance+180));
       const bend=Math.sin(ahead.angle-p.angle),target=this.x+150+clamp(bend*55,-40,40);
       this.cameraX+=(target-this.cameraX)*.12;this.bank+=(clamp(-bend*.07,-.07,.07)-this.bank)*.1;
+      this.cameraY+=(280+(p.y-440)*.38-this.cameraY)*.1;
       ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#a9ddec';ctx.fillRect(0,0,w,h);
-      ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.rotate(this.bank);ctx.translate(-this.cameraX,-280);
+      ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.rotate(this.bank);ctx.translate(-this.cameraX,-this.cameraY);
       const extent=Math.hypot(w,h)/z/2+120,left=this.cameraX-extent,right=this.cameraX+extent;
       if(this.bg){
         const par=this.cameraX*.18,base=Math.floor(par/1440);
@@ -194,7 +205,7 @@ const CanvasTrack=(()=>{
     }
     destroy(){
       this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();
-      this.canvas.removeEventListener('pointerdown',this.tap);this.canvas.remove();this.chunks.clear();MotorAudio.stop();
+      this.canvas.removeEventListener('pointerdown',this.tap);this.canvas.remove();this.loading.remove();this.chunks.clear();MotorAudio.stop();
     }
   }
   return {

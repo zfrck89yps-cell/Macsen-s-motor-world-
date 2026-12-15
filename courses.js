@@ -50,7 +50,7 @@ const MotorCourses=(()=>{
     const floor=440;let x=0;
     for(const [i,n] of (layouts[theme]||layouts[0]).entries()){
       if(n<0){
-        const r=-n;ground([[x,floor],[x+170,floor-20],[x+350,floor],[x+460,floor]]);
+        const r=Math.round(-n*1.28);ground([[x,floor],[x+170,floor-20],[x+350,floor],[x+460,floor]]);
         x+=460;loop(x,floor,r);x+=2*r;
         ground([[x,floor],[x+140,floor+15],[x+260,floor]]);x+=260;
       }else{
