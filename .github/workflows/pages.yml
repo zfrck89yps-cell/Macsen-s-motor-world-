@@ -11,10 +11,7 @@ concurrency:
   group: motor-world-pages
   cancel-in-progress: true
 jobs:
-  publish:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,9 +25,16 @@ jobs:
           cp index.html style.css art.js audio.js sprites.js motor.js game.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
           cp -R assets vendor _site/
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
