@@ -21,10 +21,13 @@ jobs:
           node --check motor.js
           node --check courses.js
           node --check audio.js
+          node --check track-canvas.js
           node tests/check.cjs
+          node tests/track-canvas.cjs
           mkdir _site
-          cp index.html style.css art.js audio.js sprites.js courses.js motor.js game.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          cp ./*.js ./*.html style.css manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
           cp -R assets vendor sounds _site/
+          node tests/check-published.cjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
