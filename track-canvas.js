@@ -198,7 +198,7 @@ const CanvasTrack=(()=>{
     }
   }
   return {
-    mount(host,state,notify,report){this.destroy();active=new Race(host,state,notify,report)},
+    mount(scene,host,state,notify,report){this.destroy();active=new Race(host,state,notify,report)},
     call(method){if(active&&typeof active[method]==='function')active[method]()},
     destroy(){if(active){active.destroy();active=null}}
   };

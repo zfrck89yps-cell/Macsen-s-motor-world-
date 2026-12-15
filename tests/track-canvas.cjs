@@ -18,7 +18,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'track-canvas.js'),'utf8')+';glob
 const game=context.track;
 function step(n){for(let i=0;i<n;i++){clock+=16.667;frame(clock)}}
 (async()=>{
-  game.mount(host,{course:0},m=>messages.push(m),p=>reports.push(p));
+  game.mount('track',host,{course:0},m=>messages.push(m),p=>reports.push(p));
   step(70);assert.ok(reports.at(-1)>0,'moves without any input');
   game.call('brake');step(75);const stopped=reports.at(-1);step(30);
   assert.equal(reports.at(-1),stopped,'brake stops the truck');
