@@ -2,7 +2,7 @@
 const VERSION = 'motor-world-v1.0.0';
 const FILES = ['./','./index.html','./style.css','./art.js','./game.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(cache => cache.addAll(FILES)));
+  e.waitUntil(caches.open(VERSION).then(cache => cache.addAll(FILES.map(url => new Request(url, {cache: 'reload'})))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(Promise.all([

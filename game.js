@@ -104,13 +104,13 @@
     byId('mudBtn').onclick=()=>{resetDirt();drawDirt();hint('Tap or rub the vehicle');beep()};
     const scene=byId('scene');
     scene.addEventListener('pointerdown',e=>{
-      e.preventDefault();pointers.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});
+      e.preventDefault();pointers.set(e.pointerId,{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY});
       try{scene.setPointerCapture(e.pointerId)}catch(_){}
       interact(e,true);
       if(!washFrame)washFrame=requestAnimationFrame(holdTools);
     });
     scene.addEventListener('pointermove',e=>{
-      if(pointers.has(e.pointerId)){e.preventDefault();pointers.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});interact(e,false)}
+      if(pointers.has(e.pointerId)){e.preventDefault();pointers.set(e.pointerId,{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY});interact(e,false)}
     });
     const stop=e=>{pointers.delete(e.pointerId);const cursor=byId('cursor'+e.pointerId);if(cursor)cursor.remove();if(!pointers.size){cancelAnimationFrame(washFrame);washFrame=0}};
     scene.addEventListener('pointerup',stop);scene.addEventListener('pointercancel',stop);scene.addEventListener('lostpointercapture',stop);
