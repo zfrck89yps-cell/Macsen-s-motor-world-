@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='10.0.0';
+  const version='10.0.1';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,effect:'fire',course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -196,7 +196,9 @@
       try{await ensureEngine()}catch(_){loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
       loading.remove();navigating=false;
     }
-    if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':'';
+    if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':next==='wash'?'washScreen':'';
+    const theme=document.querySelector('meta[name="theme-color"]');
+    if(theme)theme.content=(next==='wash'||next==='track')?'#123d60':'#183b59';
     if(next==='home')home();else if(next==='courses')courseMenu();else play();
   }
   document.addEventListener('pointerdown',()=>MotorAudio.unlock(),{passive:true});

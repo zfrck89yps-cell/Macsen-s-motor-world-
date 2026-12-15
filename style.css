@@ -206,3 +206,6 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   .play .dock{padding:5px 8px 9px}
   .play .tool,.play .chip,.play .effectChoice{border-radius:12px}
 }
+
+/* Extend the control panel colour through the device's bottom safe area. */
+#app.washScreen,#app.trackScreen{background:#123d60}
