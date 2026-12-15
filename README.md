@@ -8,7 +8,7 @@ Choose a car, pickup, rescue vehicle or monster truck. Use the sponge, brush, fo
 
 ## Monster Track
 
-The truck drives automatically. Tap or hold to boost, swipe up to jump, swipe down to roll, or use the large buttons. The course includes ramps, a guided loop, a bridge, a tunnel, mud, crates and barrels. Obstacles break on contact. Matter.js simulates the chassis, wheels, suspension constraints and terrain. A guided loop and automatic recovery keep play moving even if the truck overturns. There are no lives, scores, timers or failure screens.
+The truck drives automatically. Tap or hold to boost, swipe up to jump, swipe down to roll, or use the large buttons. The course includes ramps, a guided loop, a bridge, a tunnel, mud, crates and barrels. Obstacles break on contact. Matter.js simulates the chassis, wheels, suspension constraints and terrain. A guided loop and automatic recovery keep play moving even if the truck overturns. Choose Dust, Rainbow, Bubbles, Stars or Glow for a continuous trail. Selecting an effect also gives an immediate burst. There are no lives, scores, timers or failure screens.
 
 ## Design and performance
 

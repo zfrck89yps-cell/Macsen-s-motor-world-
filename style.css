@@ -60,3 +60,12 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
 .tool[aria-pressed=true],.chip[aria-pressed=true]{background:linear-gradient(#fff9d4,#ffe29a)}
 @media(max-width:700px){.toolArt{width:29px;height:29px}}
 @media(max-height:560px){.toolArt{width:32px;height:32px}}
+
+.trackOptions{gap:clamp(10px,2vw,24px);padding:6px 10px}
+.optionGroup{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.effectGroup{gap:clamp(4px,1vw,12px)}
+.effectChoice{display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column;background:linear-gradient(#fff,#e9f5fb);border:2px solid #bfd6e0;border-radius:15px;box-shadow:0 3px 0 #8faebc;min-width:clamp(52px,8vw,90px);padding:3px 6px;font-weight:850;font-size:clamp(11px,1.6vw,18px);line-height:1.1}
+.effectChoice[aria-pressed=true]{background:linear-gradient(#fff9d6,#ffe18c);border-color:#f5a623;box-shadow:0 3px 0 #db8717}
+.effectChoice:active{transform:translateY(2px);box-shadow:none}
+.effectArt{width:clamp(30px,4.5vw,54px);height:clamp(30px,4.5vw,54px);filter:drop-shadow(0 2px 1px #28476125)}
+@media(max-height:560px){.effectArt{width:27px;height:27px}.effectChoice{padding:2px 5px}.trackOptions{padding:3px 6px}}

@@ -96,7 +96,29 @@ const Motor = (() => {
       const dt=Math.min(delta,50)/1000,g=this.fx;g.clear();
       this.particles=this.particles.filter(p=>{
         p.life-=dt;if(p.life<=0)return false;
-        p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=110*dt;
+        p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.effect?(p.effect==='dust'?65:p.effect==='bubbles'?-12:0):110)*dt;
+        if(p.effect){
+          const a=Math.max(0,Math.min(1,p.life/p.max)),r=p.r*(.6+.4*a);
+          if(p.effect==='bubbles'){
+            g.fillStyle(p.color,a*.22);g.fillCircle(p.x,p.y,r);
+            g.lineStyle(1.6,p.color,a*.85);g.strokeCircle(p.x,p.y,r);
+            g.fillStyle(0xffffff,a*.9);g.fillCircle(p.x-r*.33,p.y-r*.38,r*.25);
+          }else if(p.effect==='stars'){
+            g.fillStyle(p.color,a);
+            g.fillTriangle(p.x-r,p.y,p.x,p.y-r*1.25,p.x+r,p.y);
+            g.fillTriangle(p.x-r,p.y,p.x,p.y+r*1.25,p.x+r,p.y);
+          }else if(p.effect==='glow'){
+            g.fillStyle(p.color,a*.15);g.fillCircle(p.x,p.y,r*1.6);
+            g.fillStyle(p.color,a*.4);g.fillCircle(p.x,p.y,r);
+            g.fillStyle(0xe7ffff,a*.8);g.fillCircle(p.x,p.y,r*.38);
+          }else if(p.effect==='dust'){
+            g.fillStyle(p.color,a*.48);g.fillEllipse(p.x,p.y,r*2.3,r*1.5);
+            g.fillStyle(0xe6b879,a*.22);g.fillEllipse(p.x-r*.2,p.y-r*.25,r*1.5,r*.8);
+          }else{
+            g.fillStyle(p.color,a*.85);g.fillEllipse(p.x,p.y,r*3,r*1.15);
+          }
+          return true;
+        }
         const a=Math.min(1,p.life*2.8);g.fillStyle(p.color,a);
         if(p.star){const r=p.r*1.5;g.fillTriangle(p.x-r,p.y,p.x+r,p.y,p.x,p.y-r);g.fillTriangle(p.x-r,p.y,p.x+r,p.y,p.x,p.y+r)}
         else g.fillCircle(p.x,p.y,p.r);
@@ -235,7 +257,7 @@ const Motor = (() => {
           this.activeTouches.set(p.id,{cx:p.cx,cy:p.cy,used:false});
           const now=this.time.now;this.taps=now-this.lastTap<350?this.taps+1:1;this.lastTap=now;
           this.boostTime=Math.min(3,.8+this.taps*.35);
-          this.burst(this.chassis.position.x-85,this.chassis.position.y+20,'mud',7);
+          this.emitEffect(this.chassis.position.x-85,this.chassis.position.y+20,12);
           MotorAudio.play('tap');
         },
         move:p=>{
@@ -282,6 +304,32 @@ const Motor = (() => {
       this.placeRig(p.x,this.groundY-8,0,0);
     }
     setColor(){if(this.car)this.changeVehicle(this.car,this.state.type,this.state.color)}
+    emitEffect(x,y,count=4){
+      const effect=this.state.effect||'dust';
+      const palettes={
+        dust:[0xa66c38,0xc38b4f,0xe0a663],
+        rainbow:[0xff5263,0xffa731,0xffdf48,0x48d79b,0x4baaff,0xb66cff],
+        bubbles:[0x8de5ff,0xc1b6ff,0x7be7e5],
+        stars:[0xffda50,0xfff0a6,0xff86c8],
+        glow:[0x53f3ff,0x9b83ff,0x72caff]
+      };
+      const colors=palettes[effect]||palettes.dust;
+      for(let i=0;i<count;i++){
+        const life=.45+Math.random()*.5;
+        const index=(this.effectIndex||0)%colors.length;this.effectIndex=(this.effectIndex||0)+1;
+        this.particles.push({
+          x:x+Math.random()*12,y:y+(effect==='rainbow'?(index-(colors.length-1)/2)*5:(Math.random()-.5)*20),
+          vx:-30-Math.random()*85,vy:effect==='bubbles'?-35-Math.random()*50:(Math.random()-.55)*65,
+          life,max:life,color:colors[index],r:effect==='dust'?5+Math.random()*8:3+Math.random()*6,effect
+        });
+      }
+      if(this.particles.length>350)this.particles.splice(0,this.particles.length-350);
+    }
+    setEffect(){
+      const labels={dust:'Dust!',rainbow:'Rainbow!',bubbles:'Bubbles!',stars:'Stars!',glow:'Glow!'};
+      this.feedback(labels[this.state.effect]||'Dust!');
+      this.emitEffect(this.chassis.position.x-65,this.chassis.position.y+20,28);
+    }
     feedback(message){
       this.notify(message);this.feedbackUntil=this.time.now+900;
     }
@@ -401,7 +449,8 @@ const Motor = (() => {
       const center=pos.x+220;
       this.cameras.main.centerOn(center,280);this.bg.setPosition(center,280);
       this.ensureChunks(pos.x);
-      if(Math.random()<dt*8)this.burst(pos.x-100,pos.y+25,'mud',2);
+      this.trailTime=(this.trailTime||0)+dt;
+      if(this.trailTime>=.045){this.trailTime=0;this.emitEffect(pos.x-85,pos.y+23,3)}
       MotorAudio.layers(this.boostTime?6:4,'');this.particlesUpdate(delta);
     }
   }

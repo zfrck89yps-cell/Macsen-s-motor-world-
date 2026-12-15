@@ -70,6 +70,13 @@ assert.ok(track.boostTime>=2,'horizontal swipe boosts');
 pointer(tc,'pointercancel',4,360,300);
 assert.equal(track.activeTouches.size,0,'cancel releases track pointer');
 track.reset();
+for(const effect of ['dust','rainbow','bubbles','stars','glow']){
+  track.state.effect=effect;track.particles=[];track.setEffect();
+  assert.equal(track.particles.length,28);
+  assert.ok(track.particles.every(p=>p.effect===effect),'selected effect is emitted');
+  if(effect==='rainbow')assert.equal(new Set(track.particles.map(p=>p.color)).size,6);
+}
+track.state.effect='dust';
 let sawLoop=false,crushed=false;
 for(let i=0;i<5000;i++){
   M.Engine.update(track.engine,1000/60);

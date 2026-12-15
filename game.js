@@ -4,8 +4,8 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['dryer','Dryer'],['cloth','Polish'],['paint','Paint'],['mud','Mud']];
-  const version='3.2.0';
-  let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:1};
+  const version='3.3.0';
+  let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:1,effect:'dust'};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
   const icon=(n)=>['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
@@ -49,8 +49,30 @@
       }catch(_){label.textContent='Could not check while offline'}
     };
   }
+  const effects=[['dust','Dust'],['rainbow','Rainbow'],['bubbles','Bubbles'],['stars','Stars'],['glow','Glow']];
+  function effectIcon(key){
+    const art={
+      dust:'<path d="M13 43h30c12 0 15-15 5-20-2-12-20-15-26-4-11-2-18 13-9 21Z" fill="url(#G)"/><circle cx="13" cy="47" r="4" fill="#ae713e"/><circle cx="48" cy="46" r="3" fill="#d09553"/>',
+      rainbow:'<path d="M8 45a24 24 0 0 1 48 0" fill="none" stroke="#ef5156" stroke-width="8"/><path d="M15 45a17 17 0 0 1 34 0" fill="none" stroke="#ffb935" stroke-width="7"/><path d="M22 45a10 10 0 0 1 20 0" fill="none" stroke="#38bb86" stroke-width="7"/><path d="M5 47q0-9 9-9 7-6 13 3 5 0 5 7Z M35 48q0-7 7-8 9-8 14 1 6 0 6 7Z" fill="#e5f5ff" stroke="#91bed6" stroke-width="2"/>',
+      bubbles:'<circle cx="26" cy="34" r="18" fill="url(#G)"/><circle cx="48" cy="16" r="10" fill="url(#G)"/><circle cx="48" cy="47" r="7" fill="url(#G)"/><path d="M15 30q1-8 10-10 M44 12q3-3 6-2" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>',
+      stars:'<path d="m29 6 7 16 18 2-13 12 4 18-16-9-16 9 4-18L4 24l18-2Z" fill="url(#G)" stroke="#bc7b17" stroke-width="2"/><path d="m46 7 2 5 6 1-5 3 1 6-5-4-5 3 2-6-4-4 6-1Z" fill="#fff0a0"/>',
+      glow:'<circle cx="32" cy="32" r="23" fill="url(#G)"/><path d="m32 13 4 14 14 5-14 4-4 15-5-15-14-4 14-5Z" fill="#f1fcff"/><circle cx="32" cy="32" r="6" fill="#a3f7ff"/>'
+    };
+    const stops={dust:['#f0c181','#a66332'],rainbow:['#fff','#9ad7ec'],bubbles:['#e9ffff','#55b9ed'],stars:['#fff2a1','#f4a618'],glow:['#b9fcff','#7864ed']}[key];
+    return '<svg class="effectArt" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="eg-'+key+'" x2=".8" y2="1"><stop stop-color="'+stops[0]+'"/><stop offset="1" stop-color="'+stops[1]+'"/></linearGradient></defs><g stroke-linejoin="round">'+art[key].replaceAll('url(#G)','url(#eg-'+key+')')+'</g></svg>';
+  }
   function options(state){
     const el=id('options');if(!el)return;
+    if(page==='track'){
+      el.className='options trackOptions';
+      el.innerHTML='<div class="optionGroup" aria-label="Vehicle">'+[1,3].map(t=>'<button class="chip" data-type="'+t+'" aria-pressed="'+(state.type===t)+'">'+names[t]+'</button>').join('')+'</div>'+
+        '<div class="optionGroup effectGroup" aria-label="Special effects">'+effects.map(([key,label])=>'<button class="effectChoice" data-effect="'+key+'" aria-pressed="'+(state.effect===key)+'">'+effectIcon(key)+'<span>'+label+'</span></button>').join('')+'</div>';
+      el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play();options(state)});
+      el.querySelectorAll('[data-effect]').forEach(b=>b.onclick=()=>{
+        state.effect=b.dataset.effect;Motor.call('setEffect');MotorAudio.play('clean');options(state);
+      });
+      return;
+    }
     if(page==='wash'&&state.tool!=='paint'){
       el.innerHTML=names.map((n,i)=>'<button class="chip" data-type="'+i+'" aria-pressed="'+(state.type===i)+'">'+n+'</button>').join('')+[0,1,2].map(i=>'<button class="chip sizeChip" data-size="'+i+'" aria-label="'+['Small tool','Medium tool','Large tool'][i]+'" aria-pressed="'+(state.size===i)+'"><i style="width:'+(9+i*6)+'px;height:'+(9+i*6)+'px"></i></button>').join('');
       el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play(state.type===2?'siren':'tap');options(state)});
