@@ -69,8 +69,8 @@ const CanvasTrack=(()=>{
       }
       this.notify('Reach the finish!');this.report(0,0,this.tokens.length);
     }
-    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);MotorAudio.play('engine')}
-    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;MotorAudio.play('crush')}
+    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);MotorAudio.play('engine');MotorAudio.driveEffect('rev')}
+    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;MotorAudio.play('crush');MotorAudio.driveEffect('skid')}
     boost(){if(this.done)return;this.boostTime=2.4;this.scatter(this.x,this.y,'nitro',35);MotorAudio.play('exhaust')}
     jump(){if(this.done||this.jumpTime>0)return;this.jumpTime=.85;this.boostTime=Math.max(this.boostTime,.65);MotorAudio.play('jump')}
     roll(){if(this.done||this.rollTime>0)return;this.rollTime=.85;if(!this.jumpTime)this.jumpTime=.85;MotorAudio.play('jump')}
