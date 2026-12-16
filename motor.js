@@ -13,7 +13,7 @@ const Motor = (() => {
     preload(){
       const img=n=>this.load.image(n,GarageVehicles.asset(n)||'assets/'+n+'.webp');
       if(this.sys.settings.key==='wash'){
-        ['wash-lift',...WashArt.decals.map(([n])=>'race-decal-'+n),
+        ['wash-lift',...WashArt.decals.map(([n])=>'livery-decal-'+n),
           ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)].forEach(n=>{
             this.load.image(n.startsWith('icon-')?'tool-'+n.slice(5):n,'assets/'+n+'.webp');
           });
@@ -171,6 +171,7 @@ const Motor = (() => {
       this.paintImage=this.add.image(WX,WY,'wash-paint').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(2);
       this.mudImage=this.add.image(WX,WY,'wash-mud').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(5);
       this.panelCanvas=document.createElement('canvas');this.panelCanvas.width=945;this.panelCanvas.height=600;
+      this.liveryCanvas=document.createElement('canvas');this.liveryCanvas.width=945;this.liveryCanvas.height=600;
       this.coatCanvas=document.createElement('canvas');this.coatCanvas.width=945;this.coatCanvas.height=600;
       this.maskCanvas=document.createElement('canvas');this.maskCanvas.width=189;this.maskCanvas.height=120;
       this.hitCanvas=document.createElement('canvas');this.hitCanvas.width=945;this.hitCanvas.height=600;
@@ -267,20 +268,33 @@ const Motor = (() => {
       const hex=parseInt(Art.colors[this.state.color].slice(1),16);
       const rgb=[hex>>16,(hex>>8)&255,hex&255],peak=Math.max(...rgb)||1;
       const hue=rgb.map(c=>c/peak),light=.68+.32*peak/255;
-      const inkMap=WashArt.patternMap(this.state.pattern);
+      let minX=945,minY=600,maxX=0,maxY=0;
       for(let i=0;i<d.length;i+=4){
         if(!d[i+3])continue;
+        const x=(i/4)%945,y=Math.floor(i/4/945);
+        if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
         const hi=Math.max(d[i],d[i+1],d[i+2]),lo=Math.min(d[i],d[i+1],d[i+2]);
         const sat=Math.min(1,(hi-lo)/Math.max(1,hi)/.65),v=hi*light;
-        const ink=inkMap?inkMap[Math.floor(Math.floor(i/4/945)/2)*473+Math.floor(((i/4)%945)/2)]:0;
-        for(let j=0;j<3;j++){
-          const base=v*(1-sat+sat*hue[j]);
-          d[i+j]=Math.round(ink>0?base+(255-base)*.56:ink<0?base*.49:base);
+        for(let j=0;j<3;j++)d[i+j]=Math.round(v*(1-sat+sat*hue[j]));
+      }
+      if(this.state.pattern&&this.state.pattern!=='solid'&&maxX>minX){
+        const lc=this.liveryCanvas.getContext('2d');lc.clearRect(0,0,945,600);
+        WashArt.drawLivery(lc,this.state.pattern,[minX,minY,maxX-minX,maxY-minY],Art.colors[this.state.color]);
+        const ink=lc.getImageData(0,0,945,600).data;
+        for(let i=0;i<d.length;i+=4){
+          if(!d[i+3]||!ink[i+3])continue;
+          const a=ink[i+3]/255,shade=.72+.28*Math.max(d[i],d[i+1],d[i+2])/255;
+          for(let j=0;j<3;j++)d[i+j]=Math.round(d[i+j]*(1-a)+ink[i+j]*shade*a);
         }
       }
       ctx.putImageData(image,0,0);this.panelAlpha=d;
     }
     setColor(){if(!this.switching)this.rebuildPanel()}
+    applyWrap(){
+      if(this.switching)return;
+      this.paintTex.context.drawImage(this.panelCanvas,0,0);
+      this.paintTex.refresh();
+    }
     changeWheels(){
       if(!this.car)return;
       this.car.wheels.forEach((w,i)=>{
@@ -301,22 +315,31 @@ const Motor = (() => {
         const ix=Math.round(xx),iy=Math.round(yy);
         return ix>=0&&ix<945&&iy>=0&&iy<600?this.panelAlpha[(iy*945+ix)*4+3]:0;
       };
-      // Snap only when a tap lands outside the painted body. Clip the vinyl
-      // at panel edges so narrow panels can still accept a decal.
-      let cx=px,cy=py;
-      if(alpha(cx,cy)<100){
-        let found=false;
-        for(let r=3;r<=72&&!found;r+=3){
-          const count=Math.max(12,Math.ceil(r*1.5));
-          for(let i=0;i<count;i++){
-            const a=i*Math.PI*2/count,xx=px+Math.cos(a)*r,yy=py+Math.sin(a)*r;
-            if(alpha(xx,yy)>=100){cx=xx;cy=yy;found=true;break}
+      // Prefer a nearby position where the whole vinyl fits. Small panels
+      // receive a smaller decal instead of a heavily cropped graphic.
+      let spot=null,best=-Infinity;
+      const radius=alpha(px,py)>=100?30:72;
+      for(const scale of [1,.78,.58]){
+        const width=156*scale,height=62.4*scale;
+        for(let r=0;r<=radius;r+=10){
+          const count=r?12:1;
+          for(let k=0;k<count;k++){
+            const a=k*Math.PI*2/count,cx=px+Math.cos(a)*r,cy=py+Math.sin(a)*r;
+            if(alpha(cx,cy)<100)continue;
+            let coverage=0;
+            for(let iy=0;iy<3;iy++)for(let ix=0;ix<7;ix++){
+              if(alpha(cx+(ix/6-.5)*width*.86,cy+(iy/2-.5)*height*.7)>=100)coverage++;
+            }
+            const score=coverage/21-r*.004-(1-scale)*.38;
+            if(score>best){best=score;spot={cx,cy,width,height}}
           }
         }
-        if(!found)return false;
+        if(best>.91)break;
       }
-      const key='race-decal-'+(this.state.sticker||'sprint'),f=this.source(key);
-      const stamp=this.decalStamp.getContext('2d'),width=112,height=56;
+      if(!spot)return false;
+      const {cx,cy,width,height}=spot;
+      const key='livery-decal-'+(this.state.sticker||'sprint'),f=this.source(key);
+      const stamp=this.decalStamp.getContext('2d');
       stamp.clearRect(0,0,945,600);
       stamp.drawImage(f.image,f.x,f.y,f.w,f.h,cx-width/2,cy-height/2,width,height);
       stamp.globalCompositeOperation='destination-in';stamp.drawImage(this.panelCanvas,0,0);

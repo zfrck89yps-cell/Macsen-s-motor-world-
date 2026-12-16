@@ -425,3 +425,6 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
   .washPlay .washChoices .effectArt,.washPlay .patternChoice svg{height:30px}
   .washPlay .washChoices .chip[data-color] .swatch{width:24px;height:24px}
 }
+.washPlay .patternChoice canvas{
+  display:block;width:100%;height:clamp(32px,6vh,76px);object-fit:contain;
+}

@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.19';
+  const version='11.0.20';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -56,7 +56,7 @@
   }
   function garageMenu(){
     app.innerHTML=floatingControls()+'<section class="garageMenu" aria-label="Garage"><div class="garageCards">'+names.map((n,i)=>'<button class="garageCard" data-vehicle="'+i+'" aria-label="'+n+'"><img src="'+GarageVehicles.preview(i)+'" alt=""><span>'+n+'</span></button>').join('')+'</div></section>';
-    bindHeader();app.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{wash.type=+b.dataset.vehicle;wash.wheelStyles=[0,0];wash.wheelStyle=0;if(!SpriteMeta[wash.type].wheels.length&&wash.tool==='wheels')wash.tool='sponge';MotorAudio.play();go('wash')});
+    bindHeader();app.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{wash.type=+b.dataset.vehicle;wash.pattern='solid';wash.wheelStyles=[0,0];wash.wheelStyle=0;if(!SpriteMeta[wash.type].wheels.length&&wash.tool==='wheels')wash.tool='sponge';MotorAudio.play();go('wash')});
   }
   function garageIcon(){return '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="garageRoof" x2="0" y2="1"><stop stop-color="#fff68e"/><stop offset="1" stop-color="#f39327"/></linearGradient><linearGradient id="garageCar" x2="0" y2="1"><stop stop-color="#ff9b76"/><stop offset="1" stop-color="#d83234"/></linearGradient></defs><path d="M10 28 32 10 54 28V55H10Z" fill="#397ca3" stroke="#174765" stroke-width="2.5"/><path d="M5 28 32 5 59 28 55 34 32 15 9 34Z" fill="url(#garageRoof)" stroke="#99591f" stroke-width="2.5" stroke-linejoin="round"/><rect x="17" y="29" width="30" height="25" rx="3" fill="#183e59"/><path d="M19 33h26m-26 5h26" stroke="#81c9e5" stroke-width="2"/><path d="m20 46 5-7h14l5 7v7H20Z" fill="url(#garageCar)" stroke="#862b32" stroke-width="2"/><path d="m26 40-3 5h18l-3-5Z" fill="#b2edff"/><path d="M23 49h5m8 0h5" stroke="#fff2a3" stroke-width="2.5" stroke-linecap="round"/></svg>'}
   function courseMenu(){
@@ -96,13 +96,42 @@
     };
 
   }
+  // Preview the same livery on a real car thumbnail that the wash renderer uses.
+  let liveryImages;
+  function previewLiveries(el,color){
+    if(!liveryImages)liveryImages=Promise.all(['garage-v17-0','panel-v8-0'].map(n=>new Promise((resolve,reject)=>{
+      const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src='./assets/'+n+'.webp';
+    })));
+    liveryImages.then(([car,mask])=>{
+      if(!el.isConnected)return;
+      for(const canvas of el.querySelectorAll('[data-livery-preview]')){
+        const c=canvas.getContext('2d'),w=189,h=120;
+        c.clearRect(0,0,w,h);c.drawImage(car,0,0,w,h);
+        const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+        const lc=layer.getContext('2d');lc.drawImage(mask,0,0,w,h);
+        const data=lc.getImageData(0,0,w,h),d=data.data;
+        let x0=w,y0=h,x1=0,y1=0;
+        for(let i=0;i<d.length;i+=4)if(d[i+3]>10){
+          const x=i/4%w,y=Math.floor(i/4/w);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+          const v=Math.max(d[i],d[i+1],d[i+2])/255;
+          const n=parseInt(color.slice(1),16),rgb=[n>>16,(n>>8)&255,n&255];
+          for(let j=0;j<3;j++)d[i+j]=Math.min(255,rgb[j]*v*1.25+v*18);
+        }
+        lc.putImageData(data,0,0);
+        const ink=document.createElement('canvas');ink.width=w;ink.height=h;
+        const ic=ink.getContext('2d');WashArt.drawLivery(ic,canvas.dataset.liveryPreview,[x0,y0,x1-x0,y1-y0],color);
+        ic.globalCompositeOperation='destination-in';ic.drawImage(layer,0,0);
+        c.drawImage(layer,0,0);c.drawImage(ink,0,0);
+      }
+    }).catch(()=>{});
+  }
   function options(state){
     const el=id('options');if(!el||page==='track')return;
     el.className='options';
     if(page==='wash'&&['sticker','wheels'].includes(state.tool)){
       const stickers=WashArt.decals,styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
       el.classList.add('washChoices');
-      el.innerHTML=state.tool==='sticker'?stickers.map(([n,label],i)=>'<button class="effectChoice" data-sticker="'+n+'" aria-label="'+label+'" aria-pressed="'+((state.sticker||'sprint')===n)+'"><img class="effectArt" src="./assets/race-decal-'+n+'.webp" alt=""><span>'+label+'</span></button>').join(''):
+      el.innerHTML=state.tool==='sticker'?stickers.map(([n,label],i)=>'<button class="effectChoice" data-sticker="'+n+'" aria-label="'+label+'" aria-pressed="'+((state.sticker||'sprint')===n)+'"><img class="effectArt" src="./assets/livery-decal-'+n+'.webp" alt=""><span>'+label+'</span></button>').join(''):
         styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="'+GarageVehicles.wheelPreview(state.type,i)+'" alt=""><span>'+n+'</span></button>').join('');
       el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;MotorAudio.play('sticker');options(state)});
       el.querySelectorAll('[data-wheel]').forEach(b=>b.onclick=()=>{state.wheelStyle=+b.dataset.wheel;Motor.call('setWheels');options(state)});
@@ -118,10 +147,14 @@
       el.innerHTML=vehicles+Art.colors.map((c,i)=>'<button class="chip" data-color="'+i+'" aria-label="'+colors[i]+'" aria-pressed="'+(state.color===i)+'"><i class="swatch" style="background:'+c+'"></i></button>').join('');
       el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play();options(state)});
       if(page==='wash'){
-        el.insertAdjacentHTML('beforeend',WashArt.patterns.map(([n,label])=>'<button class="effectChoice patternChoice" data-pattern="'+n+'" aria-label="'+label+' pattern" aria-pressed="'+(state.pattern===n)+'">'+WashArt.preview(n)+'<span>'+label+'</span></button>').join(''));
-        el.querySelectorAll('[data-pattern]').forEach(b=>b.onclick=()=>{state.pattern=b.dataset.pattern;Motor.call('setColor');MotorAudio.play();options(state)});
+        el.insertAdjacentHTML('beforeend',WashArt.patterns.map(([n,label])=>'<button class="effectChoice patternChoice" data-pattern="'+n+'" aria-label="'+label+' pattern" aria-pressed="'+(state.pattern===n)+'">'+ '<canvas width="189" height="120" data-livery-preview="'+n+'" aria-hidden="true"></canvas><span>'+label+'</span></button>').join(''));
+        previewLiveries(el,Art.colors[state.color]);
+        el.querySelectorAll('[data-pattern]').forEach(b=>b.onclick=()=>{state.pattern=b.dataset.pattern;Motor.call('setColor');Motor.call('applyWrap');MotorAudio.play();options(state)});
       }
-      el.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.color=+b.dataset.color;if(page==='wash')state.pattern='solid';Motor.call('setColor');MotorAudio.play();options(state)});
+      el.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{const same=state.color===+b.dataset.color;state.color=+b.dataset.color;
+        if(page==='wash'&&same)state.pattern='solid';
+        Motor.call('setColor');if(page==='wash'&&((state.pattern&&state.pattern!=='solid')||same))Motor.call('applyWrap');
+        MotorAudio.play();options(state)});
       if(page==='wash'){
         el.insertAdjacentHTML('beforeend',[0,1,2].map(i=>'<button class="chip sizeChip" data-size="'+i+'" aria-label="'+['Small tool','Medium tool','Large tool'][i]+'" aria-pressed="'+(state.size===i)+'"><i style="width:'+(9+i*6)+'px;height:'+(9+i*6)+'px"></i></button>').join(''));
         el.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{state.size=+b.dataset.size;MotorAudio.play();options(state)});
@@ -205,7 +238,7 @@
         notify({sponge:'Rub the mud',brush:'Brush the mud',foam:'Add foam',water:'Spray water',sticker:'Pick a sticker and tap the car',wheels:'Choose wheels',paint:'Paint the panels',mud:'Add mud'}[state.tool]);
         MotorAudio.play();options(state);
       });
-      id('againBtn').onclick=()=>{engine.call('reset');MotorAudio.play()};
+      id('againBtn').onclick=()=>{state.pattern='solid';engine.call('reset');options(state);MotorAudio.play()};
     }else{
       for(const key of ['accelerate','brake','jump','roll','boost','horn'])
         id(key+'Btn').onclick=()=>engine.call(key);
@@ -224,7 +257,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js?v=11.0.19');
+      await script('./motor.js?v=11.0.20');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }

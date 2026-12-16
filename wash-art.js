@@ -1,53 +1,70 @@
-/* Racing vinyl and paint patterns used in the wash. */
+/* Full-size racing liveries. Coordinates follow the bounds of the painted body. */
 const WashArt=(()=>{
-  const decals=[
-    ['sprint','Sprint'],['flame','Flame'],['bolt','Lightning'],['wing','Wings'],
-    ['rally','Rally'],['number','Race number'],['flag','Chequered flag'],['rocket','Rocket'],
-    ['shield','Shield'],['slashes','Race stripes'],['stars','Stars'],['apex','Apex']
-  ];
-  const patterns=[['stripe','Stripe'],['double','Double stripe'],['stars','Stars'],
-    ['check','Chequered'],['bolt','Lightning'],['dots','Dots']];
-  const mod=(x,n)=>((x%n)+n)%n;
-  // Return the brightness of the vinyl ink at a point on the vehicle.
-  function ink(pattern,x,y){
-    const d=x+y*.72;
-    switch(pattern){
-      case 'stripe':return mod(d,48)<15?1:0;
-      case 'double':{const p=mod(d,58);return p<9||p>15&&p<21?1:0}
-      case 'check':return (Math.floor((x+y*.35)/22)+Math.floor(y/22))%2===0?-1:0;
-      case 'dots':{const a=mod(x+Math.floor(y/24)*12,24)-12,b=mod(y,24)-12;return a*a+b*b<30?1:0}
-      case 'stars':{
-        const a=mod(x+Math.floor(y/42)*24,48)-24,b=mod(y,42)-21;
-        const r=Math.hypot(a,b),angle=Math.atan2(b,a)+Math.PI/2;
-        return r<7+5*Math.cos(5*angle)?1:0;
-      }
-      case 'bolt':{
-        const a=mod(x,52),b=mod(y,48);
-        return Math.abs(a-(b<24?35-b*.8:16+(b-24)*.8))<5?1:0;
-      }
-      default:return 0;
+  const decals=[['sprint','Sprint'],['flame','Flame'],['bolt','Lightning'],['wing','Wings'],
+    ['rally','Rally'],['number','Race 07'],['flag','Chequered flag'],['rocket','Rocket'],
+    ['shield','Race 88'],['slashes','Race stripes'],['stars','Stars'],['apex','Apex']];
+  const patterns=[['stripe','Speed stripes'],['double','Sweeping stripes'],['stars','Star burst'],
+    ['check','Chequer'],['bolt','Lightning'],['dots','Halftone']];
+  function drawLivery(ctx,pattern,box,base){
+    if(!patterns.some(([p])=>p===pattern))return;
+    const [x,y,w,h]=box;
+    if(w<=0||h<=0)return;
+    ctx.save();ctx.translate(x,y);ctx.scale(w/600,h/350);
+    const dark='#142b4b',white='#f4fbff',gold=base==='#f5b82e'?'#30c9ff':'#ffca45';
+    const shine=ctx.createLinearGradient(0,80,0,345);
+    shine.addColorStop(0,white);shine.addColorStop(.28,gold);
+    shine.addColorStop(.54,white);shine.addColorStop(.59,gold);shine.addColorStop(1,'#e98523');
+    function shape(d,fill,edge=null,line=2){
+      const p=new Path2D(d);
+      if(edge){ctx.strokeStyle=edge;ctx.lineWidth=line;ctx.lineJoin='round';ctx.stroke(p)}
+      ctx.fillStyle=fill;ctx.fill(p);
     }
-  }
-  function preview(p){
-    const shapes={
-      stripe:'<path d="M-4 30 20-4h12L8 30Z M20 30 44-4h12L32 30Z"/>',
-      double:'<path d="M-5 28 19-4h7L2 28Z M5 28 29-4h4L9 28Z M22 28 46-4h7L29 28Z"/>',
-      stars:'<path d="m14 3 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z M33 2l2 4 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z"/>',
-      check:'<path d="M0 0h10v10H0z M20 0h10v10H20z M10 10h10v10H10z M30 10h10v10H30z M0 20h10v8H0z M20 20h10v8H20z"/>',
-      bolt:'<path d="M19 1h12l-10 11h10L10 27l6-12H8Z M35 0h6l-7 8h-5Z"/>',
-      dots:'<circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="33" cy="6" r="3"/><circle cx="12" cy="19" r="3"/><circle cx="26" cy="19" r="3"/>'
-    };
-    return '<svg viewBox="0 0 40 28" aria-hidden="true"><rect width="40" height="28" rx="5" fill="#235e91"/><g fill="#fff0a4" stroke="#ffd05a" stroke-width=".5">'+shapes[p]+'</g></svg>';
-  }
-  const maps=new Map();
-  function patternMap(p){
-    if(p==='solid'||!p)return null;
-    if(!maps.has(p)){
-      const map=new Int8Array(473*300);
-      for(let y=0;y<300;y++)for(let x=0;x<473;x++)map[y*473+x]=ink(p,x*2,y*2);
-      maps.set(p,map);
+    function stroke(d,c,width=2){
+      ctx.strokeStyle=c;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke(new Path2D(d));
     }
-    return maps.get(p);
+    function star(cx,cy,r){
+      let d='';
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.44:r;
+        d+=(i?'L':'M')+(cx+Math.cos(a)*rr)+' '+(cy+Math.sin(a)*rr);
+      }
+      shape(d+'Z',shine,dark,3);
+    }
+    if(pattern==='stripe'){
+      shape('M112 350 L226 117 L270 105 L156 350Z',shine,dark,4);
+      shape('M168 350 L283 106 L296 102 L185 350Z',white,dark,2);
+      stroke('M120 338 L229 124 L261 113',white,2);
+    }else if(pattern==='double'){
+      shape('M25 175 C147 148 290 265 565 145 L545 181 C345 305 137 204 25 208Z',shine,dark,4);
+      shape('M27 221 C162 205 332 307 540 195 L528 209 C339 319 154 221 27 232Z',white,dark,2);
+      stroke('M45 179 C155 163 305 267 527 166',white,2);
+    }else if(pattern==='stars'){
+      shape('M66 285 Q176 179 330 170 Q445 163 530 133 Q463 193 342 245 Q207 249 66 301Z',dark);
+      shape('M70 288 Q177 204 321 200 Q442 188 522 141 Q449 201 329 225 Q190 218 70 297Z',shine);
+      star(316,204,35);star(389,193,25);star(251,220,20);
+      stroke('M100 280 Q176 229 214 224',white,3);
+    }else if(pattern==='check'){
+      // Tapered, swept chequers.
+      for(let r=0;r<4;r++)for(let c=0;c<9;c++)if((r+c)%2===0){
+        const xx=85+c*35+r*8,yy=164+r*28+c*7,size=32-c*1.2;
+        shape('M'+xx+' '+yy+' l'+size+' 6 -8 26 -'+size+' -6Z',r%2?white:dark);
+      }
+      shape('M65 251 Q202 263 376 308 L367 318 Q204 277 60 260Z',shine,dark,2);
+    }else if(pattern==='bolt'){
+      shape('M46 260 L242 137 L216 194 L399 127 L351 191 L571 97 L409 248 L441 196 L267 270 L292 218 L30 316Z',shine,dark,5);
+      stroke('M70 249 L230 150 L204 204 L379 142',white,3);
+      shape('M44 327 L237 256 L216 274 L27 341Z',white);
+    }else if(pattern==='dots'){
+      ctx.fillStyle=dark;
+      for(let r=0;r<5;r++)for(let c=0;c<11;c++){
+        const xx=110+c*28+r*7,yy=153+r*26+c*7;
+        const radius=Math.max(1.5,12-c*.8-r*.6);
+        ctx.beginPath();ctx.arc(xx,yy,radius,0,Math.PI*2);ctx.fill();
+      }
+      shape('M65 257 Q199 243 370 308 L489 320 L371 320 Q187 264 65 268Z',shine,dark,2);
+      stroke('M84 258 Q212 251 347 301',white,2);
+    }
+    ctx.restore();
   }
-  return {decals,patterns,ink,preview,patternMap};
+  return {decals,patterns,drawLivery};
 })();

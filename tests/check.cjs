@@ -36,7 +36,7 @@ class Scene{
 const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const carSounds=[];
 const audio={playCar(n){carSounds.push(n)},play(){},layers(){},stop(){},unlock(){},warmWash(){}};
-const ctx=vm.createContext({Phaser,TrackArt:require('../track-art.js'),MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
+const ctx=vm.createContext({Path2D:class{constructor(d){this.d=d}},Phaser,TrackArt:require('../track-art.js'),MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
 vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'wash-art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage-meta-v17.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
 const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
@@ -173,13 +173,14 @@ console.log('Complete garage previews and upper-third nozzle cleaning passed');
 
 const art=vm.runInContext('WashArt',ctx);
 assert.equal(art.decals.length,12);
-for(const [key] of art.decals)assert.ok(fs.statSync(path.join(root,'assets','race-decal-'+key+'.webp')).size>1000);
+for(const [key] of art.decals)assert.ok(fs.statSync(path.join(root,'assets','livery-decal-'+key+'.webp')).size>1000);
+assert.equal(art.patterns.length,6);
 for(const [key] of art.patterns){
- const map=art.patternMap(key);
- assert.ok(map.some(v=>v!==0),key+' has visible ink');
- assert.equal(art.patternMap(key),map,'pattern map reused');
+ let fills=0;
+ const c=context();c.fill=()=>fills++;
+ art.drawLivery(c,key,[0,0,945,600],'#f45b46');
+ assert.ok(fills>0,key+' draws a full-body design');
 }
-assert.equal(art.patternMap('solid'),null);
-wash.state.pattern='stars';wash.rebuildPanel();wash.paintAt(300,260);
+wash.state.pattern='stars';wash.rebuildPanel();wash.applyWrap();wash.paintAt(300,260);
 assert.ok(wash.paintDirty,'pattern painting works');
-console.log('Racing decals, persistent placement and paint patterns passed');
+console.log('Racing decals, persistent placement and full-body liveries passed');
