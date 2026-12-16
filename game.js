@@ -1,10 +1,10 @@
 /* Menus and parent controls. Play is handled by the Phaser scenes in motor.js. */
 (() => {
   const app=document.getElementById('app');
-  const names=['Car','Pickup','Rescue','Monster'];
+  const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.12';
+  const version='11.0.13';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -45,6 +45,11 @@
       '<button class="tile trackTile" id="trackTile" aria-label="Monster Track"><span class="art"><img alt="" src="./assets/menu-track-v10.webp"></span>'+gameBadge('track')+'</button></div></section>';
     bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('wash')};id('trackTile').onclick=()=>{MotorAudio.play();go('courses')};
   }
+  function garageMenu(){
+    app.innerHTML=floatingControls()+'<section class="garageMenu" aria-label="Garage"><div class="garageCards">'+names.map((n,i)=>'<button class="garageCard" data-vehicle="'+i+'" aria-label="'+n+'"><img src="'+GarageVehicles.preview(i)+'" alt=""><span>'+n+'</span></button>').join('')+'</div></section>';
+    bindHeader();app.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{wash.type=+b.dataset.vehicle;wash.wheelStyles=[0,0];wash.wheelStyle=0;if(!SpriteMeta[wash.type].wheels.length&&wash.tool==='wheels')wash.tool='sponge';MotorAudio.play();go('wash')});
+  }
+  function garageIcon(){return '<svg viewBox="0 0 100 100"><path d="M12 44L50 13 88 44V88H12Z" fill="#ffc65b" stroke="#784b25" stroke-width="4"/><path d="M7 44L50 9 93 44" stroke="#c83c2e" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="24" y="43" width="52" height="45" rx="3" fill="#304c60"/><path d="M24 49H76M24 56H76" stroke="#a3bdcb" stroke-width="4"/><path d="M28 73L36 61H64L72 73V84H28Z" fill="#f34438" stroke="#842e26" stroke-width="3"/><path d="M37 63H63L67 72H33Z" fill="#b8edff"/><path d="M31 77h9m20 0h9" stroke="#fff5bb" stroke-width="5"/></svg>'}
   function courseMenu(){
     app.innerHTML=floatingControls()+'<section class="courseMenu" aria-label="Monster Track courses"><div class="courseCards">'+MotorCourses.themes.map((t,i)=>
         '<button class="courseCard" data-course="'+i+'" aria-label="'+t.name+'"><img src="./assets/preview-course-'+i+'.webp" alt=""></button>').join('')+'</div></section>';
@@ -94,7 +99,7 @@
       return;
     }
     if(page==='wash'&&state.tool!=='paint'){
-      el.innerHTML=names.map((n,i)=>'<button class="chip" data-type="'+i+'" aria-pressed="'+(state.type===i)+'">'+n+'</button>').join('')+[0,1,2].map(i=>'<button class="chip sizeChip" data-size="'+i+'" aria-label="'+['Small tool','Medium tool','Large tool'][i]+'" aria-pressed="'+(state.size===i)+'"><i style="width:'+(9+i*6)+'px;height:'+(9+i*6)+'px"></i></button>').join('');
+      el.innerHTML=[0,1,2].map(i=>'<button class="chip sizeChip" data-size="'+i+'" aria-label="'+['Small tool','Medium tool','Large tool'][i]+'" aria-pressed="'+(state.size===i)+'"><i style="width:'+(9+i*6)+'px;height:'+(9+i*6)+'px"></i></button>').join('');
       el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play(state.type===2?'siren':'tap');options(state)});
       el.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{state.size=+b.dataset.size;MotorAudio.play();options(state)});
     }else{
@@ -153,16 +158,16 @@
   }
   function play(){
     const state=page==='wash'?wash:track,engine=page==='track'?CanvasTrack:Motor;
-    const dock=page==='wash'?tools.map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):'';
+    const dock=page==='wash'?tools.filter(([key])=>key!=='wheels'||SpriteMeta[state.type].wheels.length).map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):'';
     if(page==='track'){
       app.innerHTML=header()+'<section class="play trackPlay">'+
         '<div class="scene" id="scene"><div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div></div>'+
         '<div class="trackFooter">'+driveRail()+'<div class="trackActions"><button class="smallAction" id="coursesBtn">'+raceIcon('track')+'<span>Courses</span></button><button class="smallAction" id="againBtn" aria-label="Race again">'+raceIcon('flag')+'<span>Again</span></button></div></div></section>';
     }else{
-      app.innerHTML=header()+'<section class="play washPlay"><div class="scene" id="scene"><div class="sceneHint" id="hint">Tap or rub the vehicle</div></div><div class="options" id="options"></div><div class="dock">'+dock+
+      app.innerHTML=header()+'<section class="play washPlay"><div class="scene" id="scene"><div class="sceneHint" id="hint">Tap or rub the vehicle</div><button id="garageBtn" aria-label="Garage">'+garageIcon()+'</button></div><div class="options" id="options"></div><div class="dock">'+dock+
         '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
     }
-    bindHeader();options(state);
+    bindHeader();options(state);if(id('garageBtn'))id('garageBtn').onclick=()=>go('garage');
     const notify=s=>{
       if(id('hint'))id('hint').textContent=s;
       if(page==='track'&&s==='Finished!'&&!id('finishCard')){
@@ -217,10 +222,10 @@
       try{await ensureEngine()}catch(_){loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
       loading.remove();navigating=false;
     }
-    CanvasTrack.destroy();if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':next==='wash'?'washScreen':'';
+    CanvasTrack.destroy();if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='garage'?'courseScreen garageScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':next==='wash'?'washScreen':'';
     const theme=document.querySelector('meta[name="theme-color"]');
     if(theme)theme.content=(next==='wash'||next==='track')?'#123d60':'#183b59';
-    if(next==='home')home();else if(next==='courses')courseMenu();else play();
+    if(next==='home')home();else if(next==='courses')courseMenu();else if(next==='garage')garageMenu();else play();
   }
   document.addEventListener('pointerdown',()=>MotorAudio.unlock(),{passive:true});
   document.addEventListener('pointerup',()=>MotorAudio.unlock(),{passive:true});
