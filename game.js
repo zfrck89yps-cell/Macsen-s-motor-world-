@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.21';
+  const version='11.0.22';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -96,34 +96,14 @@
     };
 
   }
-  // Preview the same livery on a real car thumbnail that the wash renderer uses.
-  let liveryImages;
-  function previewLiveries(el,color){
-    if(!liveryImages)liveryImages=Promise.all(['garage-v17-0','panel-v8-0'].map(n=>new Promise((resolve,reject)=>{
-      const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src='./assets/'+n+'.webp';
-    })));
-    liveryImages.then(([car,mask])=>{
-      if(!el.isConnected)return;
-      for(const canvas of el.querySelectorAll('[data-livery-preview]')){
-        const c=canvas.getContext('2d'),w=189,h=120;
-        c.clearRect(0,0,w,h);c.drawImage(car,0,0,w,h);
-        const layer=document.createElement('canvas');layer.width=w;layer.height=h;
-        const lc=layer.getContext('2d');lc.drawImage(mask,0,0,w,h);
-        const data=lc.getImageData(0,0,w,h),d=data.data;
-        let x0=w,y0=h,x1=0,y1=0;
-        for(let i=0;i<d.length;i+=4)if(d[i+3]>10){
-          const x=i/4%w,y=Math.floor(i/4/w);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
-          const v=Math.max(d[i],d[i+1],d[i+2])/255;
-          const n=parseInt(color.slice(1),16),rgb=[n>>16,(n>>8)&255,n&255];
-          for(let j=0;j<3;j++)d[i+j]=Math.min(255,rgb[j]*v*1.25+v*18);
-        }
-        lc.putImageData(data,0,0);
-        const ink=document.createElement('canvas');ink.width=w;ink.height=h;
-        const ic=ink.getContext('2d');WashArt.drawLivery(ic,canvas.dataset.liveryPreview,[x0,y0,x1-x0,y1-y0],color);
-        ic.globalCompositeOperation='destination-in';ic.drawImage(layer,0,0);
-        c.drawImage(layer,0,0);c.drawImage(ink,0,0);
-      }
-    }).catch(()=>{});
+  // Pattern swatches use the same ink renderer as the paint brush.
+  function patternSwatches(el){
+    for(const canvas of el.querySelectorAll('[data-pattern-swatch]')){
+      const c=canvas.getContext('2d');
+      c.clearRect(0,0,64,64);c.save();c.scale(64/120,64/120);
+      WashArt.drawLivery(c,canvas.dataset.patternSwatch,[0,0,600,600]);
+      c.restore();
+    }
   }
   function options(state){
     const el=id('options');if(!el||page==='track')return;
@@ -147,11 +127,11 @@
       el.innerHTML=vehicles+Art.colors.map((c,i)=>'<button class="chip" data-color="'+i+'" aria-label="'+colors[i]+'" aria-pressed="'+(state.color===i)+'"><i class="swatch" style="background:'+c+'"></i></button>').join('');
       el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play();options(state)});
       if(page==='wash'){
-        el.insertAdjacentHTML('beforeend',WashArt.patterns.map(([n,label])=>'<button class="effectChoice patternChoice" data-pattern="'+n+'" aria-label="'+label+' pattern" aria-pressed="'+(state.pattern===n)+'">'+ '<canvas width="189" height="120" data-livery-preview="'+n+'" aria-hidden="true"></canvas><span>'+label+'</span></button>').join(''));
-        previewLiveries(el,Art.colors[state.color]);
+        el.insertAdjacentHTML('beforeend',WashArt.patterns.map(([n,label])=>'<button class="chip patternChip" data-pattern="'+n+'" aria-label="'+label+' paint" aria-pressed="'+(state.pattern===n)+'"><canvas class="swatch" width="64" height="64" data-pattern-swatch="'+n+'" aria-hidden="true"></canvas></button>').join(''));
+        patternSwatches(el);
         el.querySelectorAll('[data-pattern]').forEach(b=>b.onclick=()=>{state.pattern=b.dataset.pattern;Motor.call('setColor');MotorAudio.play();options(state)});
       }
-      el.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{const same=state.color===+b.dataset.color;state.color=+b.dataset.color;
+      el.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.color=+b.dataset.color;
         if(page==='wash')state.pattern='solid';
         Motor.call('setColor');
         MotorAudio.play();options(state)});
@@ -257,7 +237,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js?v=11.0.21');
+      await script('./motor.js?v=11.0.22');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }

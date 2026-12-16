@@ -182,7 +182,7 @@ const Motor = (() => {
         move:(p,previous)=>{
           this.activeTouches.set(p.id,p);
           const zoom=this.cameras.main.zoom||1;
-          const n=Math.min(48,Math.max(1,Math.ceil(Math.hypot(p.x-previous.x,p.y-previous.y)/zoom/(this.state.tool==='paint'&&this.state.pattern&&this.state.pattern!=='solid'?4:18))));
+          const n=Math.min(48,Math.max(1,Math.ceil(Math.hypot(p.x-previous.x,p.y-previous.y)/zoom/18)));
           for(let i=1;i<=n;i++){const t=i/n;this.apply({...p,x:previous.x+(p.x-previous.x)*t,y:previous.y+(p.y-previous.y)*t})}
         },end:p=>this.release(p)
       });
@@ -413,12 +413,8 @@ const Motor = (() => {
     }
     paintAt(x,y){
       const ctx=this.paintTex.context,px=x*1.5,py=y*1.5,r=(18+10*(this.state.size??1))*1.5;
-      ctx.save();ctx.beginPath();
-      if(this.state.pattern&&this.state.pattern!=='solid'){
-        // A roller deposits a wide band. Repeated stamps join during a swipe.
-        ctx.rect(px-r*.32,py-r,r*.64,r*2);
-      }else ctx.arc(px,py,r,0,Math.PI*2);
-      ctx.clip();
+      // Solid and patterned inks share the same brush and panel mask.
+      ctx.save();ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.clip();
       ctx.drawImage(this.panelCanvas,0,0);ctx.restore();this.paintDirty=true;
 
     }
