@@ -11,7 +11,7 @@ const Motor = (() => {
   class Base extends Phaser.Scene{
     constructor(key){super(key);this.particles=[];this.activeTouches=new Map();this.ready=false}
     preload(){
-      const img=n=>this.load.image(n,'assets/'+n+'.webp');
+      const img=n=>this.load.image(n,GarageVehicles.asset(n)||'assets/'+n+'.webp');
       if(this.sys.settings.key==='wash'){
         ['wash-lift',...['flag','flame','bolt','rocket','trophy','gear'].map(n=>'decal-'+n),
           ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)].forEach(n=>{
@@ -236,7 +236,7 @@ const Motor = (() => {
     }
     loadWashAssets(keys,done){
       const missing=keys.filter(k=>!this.textures.exists(k)&&!this.queuedAssets.has(k));
-      for(const k of missing){this.queuedAssets.add(k);this.load.image(k,'assets/'+k+'.webp')}
+      for(const k of missing){this.queuedAssets.add(k);this.load.image(k,GarageVehicles.asset(k)||'assets/'+k+'.webp')}
       if(!missing.length&&!this.load.isLoading()){done();return}
       this.load.once('complete',()=>{this.queuedAssets.clear();done()});
       if(!this.load.isLoading())this.load.start();
@@ -275,6 +275,7 @@ const Motor = (() => {
     setWheels(){
       const t=this.state.type,k=this.state.wheelStyle||0;
       const apply=()=>{if(this.state.type!==t||(this.state.wheelStyle||0)!==k||this.switching)return;this.state.wheelStyles=[k,k];this.changeWheels();MotorAudio.play('wheel')};
+      if(!SpriteMeta[t].wheels.length)return;
       if(k)this.loadWashAssets(['rim-detail-'+t+'-'+k],apply);else apply();
     }
     decalAt(x,y){
@@ -396,6 +397,7 @@ const Motor = (() => {
         if(this.decalAt(x,y))MotorAudio.play('sticker');
       }else if(tool==='wheels'&&first){
         const wheels=SpriteMeta[this.state.type].wheels;
+        if(!wheels.length)return;
         const i=wheels.reduce((best,v,j)=>Math.hypot(x-v.x,y-v.y)<Math.hypot(x-wheels[best].x,y-wheels[best].y)?j:best,0);
         if(Math.hypot(x-wheels[i].x,y-wheels[i].y)<wheels[i].r*1.15){this.state.wheelStyles[i]=this.state.wheelStyle??1;this.changeWheels();MotorAudio.play('wheel')}
       }else if(tool==='foam'){
