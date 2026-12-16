@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.24';
+  const version='11.0.25';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -58,7 +58,7 @@
   function garageIcon(){return icon('garage')}
   function courseMenu(){
     app.innerHTML=floatingControls()+'<section class="courseMenu" aria-label="Monster Track courses"><div class="courseCards">'+MotorCourses.themes.map((t,i)=>
-        '<button class="courseCard" data-course="'+i+'" aria-label="'+t.name+'"><img src="./assets/preview-course-'+i+'.webp" alt=""></button>').join('')+'</div></section>';
+        '<button class="courseCard" data-course="'+i+'" aria-label="'+t.name+'"><img src="./assets/preview-course-'+i+'.webp" alt=""><span>'+t.name+'</span></button>').join('')+'</div></section>';
     bindHeader();
     app.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{track.course=+b.dataset.course;MotorAudio.play();go('track')});
   }
@@ -161,7 +161,7 @@
       if(id('hint'))id('hint').textContent=s;
       if(page==='track'&&s==='Finished!'&&!id('finishCard')){
         const card=document.createElement('div');card.id='finishCard';card.className='finishCard';
-        card.innerHTML='<div class="fireworks" aria-hidden="true">'+Array.from({length:12},(_,i)=>'<i style="--x:'+((i*37)%96)+'%;--y:'+((i*23)%75)+'%;--delay:'+(-i*.19)+'s;--hue:'+(i*47)+'"></i>').join('')+'</div><div class="bigTrophy" aria-label="Trophy">🏆</div><div class="finishActions"><button id="raceAgain">'+raceIcon('flag')+'<span>Again</span></button><button id="nextCourse">'+raceIcon('track')+'<span>Courses</span></button></div>';
+        card.innerHTML='<div class="fireworks" aria-hidden="true">'+Array.from({length:12},(_,i)=>'<i style="--x:'+((i*37)%96)+'%;--y:'+((i*23)%75)+'%;--delay:'+(-i*.19)+'s;--hue:'+(i*47)+'"></i>').join('')+'</div><div class="bigTrophy"><img src="./assets/gold-trophy-v25.svg" alt="Trophy"></div><div class="finishActions"><button id="raceAgain">'+raceIcon('flag')+'<span>Again</span></button><button id="nextCourse">'+raceIcon('track')+'<span>Courses</span></button></div>';
         id('scene').appendChild(card);
         id('raceAgain').onclick=()=>{card.remove();engine.call('reset')};
         id('nextCourse').onclick=()=>{go('courses')};
@@ -198,7 +198,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js?v=11.0.24');
+      await script('./motor.js?v=11.0.25');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }

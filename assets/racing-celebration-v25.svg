@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#397fb0"/><stop offset=".48" stop-color="#225c91"/><stop offset="1" stop-color="#15284f"/></radialGradient>
+ <linearGradient id="r" x2="0" y2="1"><stop stop-color="#7adfef" stop-opacity=".38"/><stop offset="1" stop-color="#57a8df" stop-opacity="0"/></linearGradient>
+ <pattern id="check" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M0 0h24v24H0zm24 24h24v24H24z" fill="#9edfee" opacity=".28"/></pattern>
+</defs>
+<path fill="url(#bg)" d="M0 0h1200v700H0z"/>
+<g fill="#75cde5" opacity=".13">
+<path d="M600 350 0 0h120zM600 350 250 0h95zM600 350 485 0h75zM600 350 735 0h90zM600 350 1000 0h120zM600 350l600-150v75zM600 350l600 75v100zM600 350l430 350H900zM600 350l75 350h-95zM600 350 280 700H160zM600 350 0 545v-95zM600 350 0 210v-80z"/>
+</g>
+<g fill="none" stroke-linecap="round">
+<path d="M-50 620Q210 450 375 625T800 704q250-85 450-270" stroke="#0d284c" stroke-width="44" opacity=".42"/>
+<path d="M-50 620Q210 450 375 625T800 704q250-85 450-270" stroke="#3b9eb9" stroke-width="30" opacity=".55"/>
+<path d="M-50 620Q210 450 375 625T800 704q250-85 450-270" stroke="#ffdb70" stroke-width="3" stroke-dasharray="18 18" opacity=".8"/>
+<path d="M-40 92q230 110 350 12M880 88q170 80 370-10" stroke="#59d9db" stroke-width="8" opacity=".45"/>
+</g>
+<path d="M0 0h265L0 154zm1200 0H935l265 154z" fill="url(#check)"/>
+</svg>
