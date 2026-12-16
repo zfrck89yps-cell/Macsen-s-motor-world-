@@ -69,6 +69,19 @@ const MotorAudio=(()=>{
     if(name!==toolName){stopLoop(toolLoop);toolLoop=null;toolName=name;if(name)sample('wash-'+name).then(()=>{})}
     if(name&&!toolLoop&&buffers['wash-'+name])toolLoop=voice(buffers['wash-'+name],.24,true);
   }
+  function driveEffect(kind){
+    unlock().then(ok=>{if(!ok)return;
+      const t=ctx.currentTime,d=.65,g=ctx.createGain();g.connect(master);
+      g.gain.setValueAtTime(.23,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+      if(kind==='rev'){
+        const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(65,t);o.frequency.exponentialRampToValueAtTime(210,t+.35);o.frequency.exponentialRampToValueAtTime(100,t+d);o.connect(g);o.start(t);o.stop(t+d);
+      }else{
+        const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*d),ctx.sampleRate),a=b.getChannelData(0);
+        for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*.7;
+        const o=ctx.createBufferSource(),f=ctx.createBiquadFilter();o.buffer=b;f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(550,t+d);o.connect(f);f.connect(g);o.start(t);
+      }
+    });
+  }
   function stop(){carQueue=[];stopLoop(engine);stopLoop(toolLoop);engine=null;toolLoop=null;toolName=''}
-  return {unlock,set,layers,play,playCar,stop,warmWash,isEnabled:()=>enabled};
+  return {unlock,set,layers,play,driveEffect,playCar,stop,warmWash,isEnabled:()=>enabled};
 })();
