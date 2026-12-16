@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster'];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.11';
+  const version='11.0.12';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -121,12 +121,7 @@
         <path d="M20 34q27-11 54 0l-4 30q-23 15-46 0Z" fill="url(#face)" stroke="#75303d" stroke-width="3"/>
         <path d="m29 39 35 0m-34 9h33m-32 9h30" stroke="#993747" stroke-width="5" stroke-linecap="round"/>
         <path d="M27 33q20-7 39-1" fill="none" stroke="#ffd8cf" stroke-width="3" stroke-linecap="round"/>`,
-      jump:`
-        <path d="M10 71q34-2 58-27l17 27Z" fill="#935120" transform="translate(0 4)"/>
-        <path d="M10 71q34-2 58-27l17 27Z" fill="url(#face)" stroke="#92501b" stroke-width="3" stroke-linejoin="round"/>
-        <path d="m47 59 28 0m-39 8h41" stroke="#b56822" stroke-width="3"/>
-        <path d="M22 43 48 18l-2 14 18-7-2-16 20 23-30 20 3-14-25 15Z" fill="#fff3a0" stroke="#a45c1e" stroke-width="3" stroke-linejoin="round"/>
-        <path d="m48 20 9-8" stroke="#fffbd9" stroke-width="3" stroke-linecap="round"/>`,
+      jump:`<path d="M22 15h52M22 77h52" stroke="#75451e" stroke-width="9" stroke-linecap="round"/><path d="M28 18 69 28 27 39 69 50 27 61 68 73" fill="none" stroke="#9c5a22" stroke-width="13" stroke-linejoin="round"/><path d="M28 18 69 28 27 39 69 50 27 61 68 73" fill="none" stroke="url(#face)" stroke-width="8" stroke-linejoin="round"/>`,
       roll:`
         <path d="M23 59a31 31 0 1 1 43 10" fill="none" stroke="#593783" stroke-width="15" stroke-linecap="round" transform="translate(0 4)"/>
         <path d="M23 59a31 31 0 1 1 43 10" fill="none" stroke="url(#face)" stroke-width="11" stroke-linecap="round"/>
@@ -148,6 +143,9 @@
     const colors={accelerate:['#edffad','#51cd79','#219553'],brake:['#ffd4ba','#f66a66','#ca3448'],jump:['#fff2a6','#ffb643','#e17c1d'],roll:['#f8dcff','#b77bff','#7940c3'],boost:['#fff59b','#ffab32','#f05a25'],horn:['#fff5b6','#f8cc50','#cb8725']}[key];
     return '<svg viewBox="0 0 96 92" aria-hidden="true"><defs><linearGradient id="face-'+key+'" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset=".48" stop-color="'+colors[1]+'"/><stop offset="1" stop-color="'+colors[2]+'"/></linearGradient></defs>'+shapes[key].replaceAll('url(#face)','url(#face-'+key+')')+'</svg>';
   }
+  function raceIcon(kind){
+    return kind==='flag'?'<svg viewBox="0 0 64 64"><path d="M12 58V8" stroke="#183b59" stroke-width="5"/><path d="M15 9h40v32H15z" fill="white" stroke="#183b59" stroke-width="2"/>'+Array.from({length:12},(_,i)=>((i%4+Math.floor(i/4))%2?'<rect x="'+(15+i%4*10)+'" y="'+(9+Math.floor(i/4)*10.67)+'" width="10" height="10.67" fill="#183b59"/>':'')).join('')+'</svg>':'<svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="44" rx="19" fill="none" stroke="#183b59" stroke-width="14"/><rect x="8" y="10" width="48" height="44" rx="19" fill="none" stroke="white" stroke-width="2" stroke-dasharray="5 4"/></svg>';
+  }
   function driveRail(){
     return '<aside class="driveRail" aria-label="Driving controls">'+
       [['accelerate','Go'],['brake','Brake'],['jump','Jump'],['roll','Roll'],['boost','Boost'],['horn','Horn']].map(([key,label])=>
@@ -159,7 +157,7 @@
     if(page==='track'){
       app.innerHTML=header()+'<section class="play trackPlay">'+
         '<div class="scene" id="scene"><div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div></div>'+
-        '<div class="trackFooter">'+driveRail()+'<div class="trackActions"><button class="smallAction" id="coursesBtn">Courses</button><button class="smallAction" id="againBtn" aria-label="Race again">'+icon('replay')+'<span>Again</span></button></div></div></section>';
+        '<div class="trackFooter">'+driveRail()+'<div class="trackActions"><button class="smallAction" id="coursesBtn">'+raceIcon('track')+'<span>Courses</span></button><button class="smallAction" id="againBtn" aria-label="Race again">'+raceIcon('flag')+'<span>Again</span></button></div></div></section>';
     }else{
       app.innerHTML=header()+'<section class="play washPlay"><div class="scene" id="scene"><div class="sceneHint" id="hint">Tap or rub the vehicle</div></div><div class="options" id="options"></div><div class="dock">'+dock+
         '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
@@ -169,10 +167,10 @@
       if(id('hint'))id('hint').textContent=s;
       if(page==='track'&&s==='Finished!'&&!id('finishCard')){
         const card=document.createElement('div');card.id='finishCard';card.className='finishCard';
-        card.innerHTML='<strong>Finish!</strong><span>★ '+(track.score||0)+' stars</span><button id="raceAgain">Race again</button><button id="nextCourse">Next course</button>';
+        card.innerHTML='<div class="fireworks" aria-hidden="true">'+Array.from({length:12},(_,i)=>'<i style="--x:'+((i*37)%96)+'%;--y:'+((i*23)%75)+'%;--delay:'+(-i*.19)+'s;--hue:'+(i*47)+'"></i>').join('')+'</div><div class="bigTrophy" aria-label="Trophy">🏆</div><div class="finishActions"><button id="raceAgain">'+raceIcon('flag')+'<span>Again</span></button><button id="nextCourse">'+raceIcon('track')+'<span>Courses</span></button></div>';
         id('scene').appendChild(card);
         id('raceAgain').onclick=()=>{card.remove();engine.call('reset')};
-        id('nextCourse').onclick=()=>{track.course=(track.course+1)%MotorCourses.themes.length;go('track')};
+        id('nextCourse').onclick=()=>{go('courses')};
       }
     };
     const report=(pct,score,total)=>{
