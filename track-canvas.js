@@ -61,7 +61,7 @@ const CanvasTrack=(()=>{
     }
     reset(){
       this.distance=0;this.speed=330;this.cruiseSpeed=330;this.boostTime=0;this.jumpTime=0;this.rollTime=0;
-      this.done=false;
+      this.done=false;this.skidTime=0;this.revTime=0;
       this.particles=[];this.tapIndex=0;this.bank=0;this.cameraX=150;this.cameraY=280;this.lastPct=-1;this.score=0;
       this.tokens=[];
       for(const sec of this.course.sections)if(sec.kind==='air')for(const f of [.35,.65]){
@@ -69,8 +69,8 @@ const CanvasTrack=(()=>{
       }
       this.notify('Reach the finish!');this.report(0,0,this.tokens.length);
     }
-    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);MotorAudio.play('engine')}
-    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;MotorAudio.play('crush')}
+    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);this.revTime=.85;this.scatter((this.x||0)-120,this.y||0,'fire',35);MotorAudio.driveEffect('rev')}
+    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;this.skidTime=.85;this.revTime=0;this.scatter(this.x||0,(this.y||0)+40,'dust',55);MotorAudio.driveEffect('skid')}
     boost(){if(this.done)return;this.boostTime=2.4;this.scatter(this.x,this.y,'nitro',35);MotorAudio.play('exhaust')}
     jump(){if(this.done||this.jumpTime>0)return;this.jumpTime=.85;this.boostTime=Math.max(this.boostTime,.65);MotorAudio.play('jump')}
     roll(){if(this.done||this.rollTime>0)return;this.rollTime=.85;if(!this.jumpTime)this.jumpTime=.85;MotorAudio.play('jump')}
@@ -80,7 +80,7 @@ const CanvasTrack=(()=>{
       for(let i=0;i<count;i++){
         const a=Math.random()*Math.PI*2,v=50+Math.random()*190;
         this.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.65,
-          color:colors[i%colors.length],r:3+Math.random()*7,kind});
+          color:colors[i%colors.length],r:kind==='dust'?9+Math.random()*17:3+Math.random()*7,kind});
       }
       if(this.particles.length>300)this.particles.splice(0,this.particles.length-300);
     }
@@ -193,6 +193,9 @@ const CanvasTrack=(()=>{
       const dt=this.last?Math.min(.05,(t-this.last)/1000):0;this.last=t;
       if(!this.done){
         this.boostTime=Math.max(0,this.boostTime-dt);
+        this.skidTime=Math.max(0,this.skidTime-dt);this.revTime=Math.max(0,this.revTime-dt);
+        if(this.skidTime>0)this.scatter((this.x||0)-45,(this.y||0)+40,'dust',5);
+        if(this.revTime>0)this.scatter((this.x||0)-145,(this.y||0)-15,'fire',4);
         const target=this.boostTime>0?760:this.cruiseSpeed;
         this.speed+=(target-this.speed)*Math.min(1,dt*4);this.distance=Math.min(this.course.finish,this.distance+this.speed*dt);
         this.jumpTime=Math.max(0,this.jumpTime-dt);this.rollTime=Math.max(0,this.rollTime-dt);
