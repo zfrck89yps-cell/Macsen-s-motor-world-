@@ -12,7 +12,7 @@ const context=vm.createContext({console,Math,Promise,devicePixelRatio:1,
   ResizeObserver:class{observe(){}disconnect(){}},
   Image:class{set src(v){queueMicrotask(()=>this.onload())}},
   requestAnimationFrame:f=>{frame=f;return 1},cancelAnimationFrame:()=>{},
-  MotorAudio:{unlock(){},stop(){},play:n=>sounds.push(n)},
+  MotorAudio:{unlock(){},stop(){},play:n=>sounds.push(n),driveEffect:n=>sounds.push(n)},
   MotorCourses:require('../courses.js'),TrackArt:require('../track-art.js')});
 vm.runInContext(fs.readFileSync(path.join(root,'track-canvas.js'),'utf8')+';globalThis.track=CanvasTrack',context);
 const game=context.track;
@@ -37,6 +37,7 @@ function step(n){for(let i=0;i<n;i++){clock+=16.667;frame(clock)}}
   assert.ok(reports.at(-1)-capped-normal>normal,'boost exceeds the Go speed cap');
   game.call('jump');game.call('roll');game.call('boost');game.call('horn');
   events.pointerdown({cancelable:true,preventDefault(){},clientX:900,clientY:100});
+  assert.ok(sounds.includes('skid')&&sounds.includes('rev'),'brake and accelerator sound effects');
   assert.ok(sounds.includes('horn')&&sounds.includes('sticker'),'button and scene sounds');
   for(let i=0;i<5000&&!messages.includes('Finished!');i++)step(1);
   assert.ok(messages.includes('Finished!')&&reports.at(-1)===100,'race finishes');
