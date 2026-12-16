@@ -37,10 +37,8 @@ const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const carSounds=[];
 const audio={playCar(n){carSounds.push(n)},play(){},layers(){},stop(){},unlock(){},warmWash(){}};
 const ctx=vm.createContext({Phaser,TrackArt:require('../track-art.js'),MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
-vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage-meta-v16.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
-assert.equal(vm.runInContext('SpriteMeta.length',ctx),16);
-for(let t=4;t<16;t++){assert.ok(vm.runInContext(`GarageVehicles.asset('wash-body-${t}')`,ctx));}
 const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
 const wash=new Wash({type:0,color:0,tool:'sponge',size:1},()=>{});wash.create();
 const wc=wash.sys.game.canvas;
@@ -148,3 +146,23 @@ recovered.jump();assert.ok(recovered.jumpTime>0);
 const gameUI=fs.readFileSync(path.join(root,'game.js'),'utf8');
 assert.ok(!gameUI.includes('data-effect='),'no special effect selectors');
 console.log('Automatic driving, tap effects and rendering recovery passed');
+
+// Every new garage entry has a real sprite, paint mask and preview.
+for(let t=4;t<16;t++){
+  for(const prefix of ['wash-body','panel-v8','garage-v16'])
+    assert.ok(fs.statSync(path.join(root,'assets',prefix+'-'+t+'.webp')).size>1000);
+  assert.ok(Array.isArray(vm.runInContext('GarageMetaV16['+t+']',ctx)));
+}
+assert.ok(fs.statSync(path.join(root,'assets','mud-grain-v16.webp')).size>1000);
+// Activated steam and rain remove mud only along their spray columns.
+for(const kind of ['steam','rain']){
+  const hits=[],scene={nozzles:[{x:415,y:78,kind,until:2000,next:0}],spray:[],
+    foamG:{fillStyle(){},fillCircle(){},lineStyle(){},lineBetween(){}},
+    hit:(x,y)=>y>100&&y<300,stampMud:(x,y,add,tool)=>hits.push({x,y,add,tool})};
+  Wash.prototype.sprayUpdate.call(scene,500,16);
+  assert.ok(hits.length>0);
+  assert.ok(hits.every(h=>!h.add&&h.tool===(kind==='steam'?'steam':'shower')));
+  const n=hits.length;Wash.prototype.sprayUpdate.call(scene,510,10);
+  assert.equal(hits.length,n,'sprays remove mud at a controlled rate');
+}
+console.log('Garage artwork and gradual nozzle cleaning passed');

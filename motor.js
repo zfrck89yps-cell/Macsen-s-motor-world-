@@ -211,16 +211,24 @@ const Motor = (() => {
       this.rebuildPanel();
       const coat=this.coatCanvas.getContext('2d');coat.clearRect(0,0,945,600);
       this.rebuildHit();
-      // Fill gaps in the supplied mud artwork using the actual vehicle silhouette.
-      this.drawFrame(coat,this.source('coat-'+this.state.type));
-      const mud=coat.getImageData(0,0,945,600);
-      for(let i=0;i<mud.data.length;i+=4){
-        const a=this.hitData[i+3];if(a>mud.data[i+3]){
-          const n= Math.floor(Math.random()*38);
-          mud.data[i]=112+n;mud.data[i+1]=70+n;mud.data[i+2]=38+n;mud.data[i+3]=a;
+      if(this.state.type>=4){
+        // The original mud texture covers the full body and separate wheels.
+        this.drawFrame(coat,this.source('coat-'+this.state.type));
+        coat.globalCompositeOperation='destination-in';
+        coat.drawImage(this.hitCanvas,0,0);
+        coat.globalCompositeOperation='source-over';
+      }else{
+        // Fill gaps in the original mud artwork using the vehicle silhouette.
+        this.drawFrame(coat,this.source('coat-'+this.state.type));
+        const mud=coat.getImageData(0,0,945,600);
+        for(let i=0;i<mud.data.length;i+=4){
+          const a=this.hitData[i+3];if(a>mud.data[i+3]){
+            const n= Math.floor(Math.random()*38);
+            mud.data[i]=112+n;mud.data[i+1]=70+n;mud.data[i+2]=38+n;mud.data[i+3]=a;
+          }
         }
+        coat.putImageData(mud,0,0);
       }
-      coat.putImageData(mud,0,0);
       const small=this.maskCanvas.getContext('2d');small.clearRect(0,0,189,120);
       small.drawImage(this.coatCanvas,0,0,189,120);
       const sampled=small.getImageData(0,0,189,120).data;
@@ -323,7 +331,7 @@ const Motor = (() => {
     nozzle(x,y){
       const n=this.nozzles.find(n=>Math.abs(n.x-x)<42&&Math.abs(n.y-y)<38);
       if(!n)return false;
-      n.until=this.time.now+1900;n.next=0;MotorAudio.play(n.kind==='steam'?'steam':'water');return true;
+      n.until=this.time.now+1900;n.next=0;n.cleanNext=0;MotorAudio.play(n.kind==='steam'?'steam':'water');return true;
     }
     sprayUpdate(time,delta){
       const dt=Math.min(delta,50)/1000,g=this.foamG;
@@ -332,6 +340,15 @@ const Motor = (() => {
         for(let i=0;i<5;i++)this.spray.push({x:n.x+(Math.random()-.5)*25,y:n.y+7,
           vx:(Math.random()-.5)*55,vy:n.kind==='steam'?32+Math.random()*45:180+Math.random()*100,
           life:n.kind==='steam'?1.1:.95,kind:n.kind});
+        if(!n.cleanNext||time>=n.cleanNext){
+          n.cleanNext=time+200;
+          // Apply the same gradual mud removal as the hand tools along the
+          // vertical spray column, only where it intersects the vehicle.
+          for(let yy=n.y+20;yy<530;yy+=18){
+            const x=(n.x-WX)/WS,y=(yy-WY)/WS;
+            if(this.hit(x,y))this.stampMud(x,y,false,n.kind==='steam'?'steam':'shower');
+          }
+        }
       }
       this.spray=this.spray.filter(p=>{
         p.life-=dt;if(p.life<=0)return false;p.x+=p.vx*dt;p.y+=p.vy*dt;
@@ -350,8 +367,8 @@ const Motor = (() => {
       ctx.globalCompositeOperation='source-over';this.mudTex.refresh();this.mudDirty=false;
     }
     stampMud(x,y,add=false,tool='sponge'){
-      const scale={sponge:1.7,brush:1.4,water:1.55,foam:1.25}[tool]||1;
-      const power={sponge:2,brush:3,water:2,foam:1}[tool]||1;
+      const scale={sponge:1.7,brush:1.4,water:1.55,foam:1.25,steam:.8,shower:1.15}[tool]||1;
+      const power={sponge:2,brush:3,water:2,foam:1,steam:1,shower:2}[tool]||1;
       const px=x*1.5/5,py=y*1.5/5,r=(22+9*(this.state.size??1))*1.5/5*scale;
       const now=this.time.now;
       for(let yy=Math.max(0,Math.floor(py-r));yy<=Math.min(119,Math.ceil(py+r));yy++){
@@ -761,3 +778,4 @@ const Motor = (() => {
   function call(method){if(current&&current.ready&&typeof current[method]==='function')current[method]()}
   return {mount,destroy,call,Scenes:{Wash,Track}};
 })();
+
