@@ -436,3 +436,12 @@ button:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
 @media(max-width:700px){
   .washPlay .washChoices .patternChip .swatch{width:24px;height:24px}
 }
+/* Matching enamel navigation buttons. */
+#homeBtn.round,#soundBtn.round,#settingsBtn.round,#garageBtn{
+  border:0;background:transparent;border-radius:24%;padding:0;
+  box-shadow:0 3px 8px #0b29484d;overflow:hidden;
+}
+.navArt,#homeBtn.round .navArt,#soundBtn.round .navArt,#settingsBtn .navArt,#garageBtn .navArt{
+  display:block;width:100%;height:100%;object-fit:contain;filter:none;
+}
+#homeBtn.round:active,#soundBtn.round:active,#settingsBtn.round:active,#garageBtn:active{transform:translateY(2px)}
