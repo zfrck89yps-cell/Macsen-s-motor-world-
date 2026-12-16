@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.18';
+  const version='11.0.19';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -100,8 +100,9 @@
     const el=id('options');if(!el||page==='track')return;
     el.className='options';
     if(page==='wash'&&['sticker','wheels'].includes(state.tool)){
-      const stickers=['flag','flame','bolt','rocket','trophy','gear'],styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
-      el.innerHTML=state.tool==='sticker'?stickers.map(n=>'<button class="effectChoice" data-sticker="'+n+'" aria-pressed="'+((state.sticker||'flag')===n)+'"><img class="effectArt" src="./assets/decal-'+n+'.webp" alt=""><span>'+n+'</span></button>').join(''):
+      const stickers=WashArt.decals,styles=['Factory','Split spoke','Off road','Mesh','Deep dish','Beadlock'];
+      el.classList.add('washChoices');
+      el.innerHTML=state.tool==='sticker'?stickers.map(([n,label],i)=>'<button class="effectChoice" data-sticker="'+n+'" aria-label="'+label+'" aria-pressed="'+((state.sticker||'sprint')===n)+'"><img class="effectArt" src="./assets/race-decal-'+n+'.webp" alt=""><span>'+label+'</span></button>').join(''):
         styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="'+GarageVehicles.wheelPreview(state.type,i)+'" alt=""><span>'+n+'</span></button>').join('');
       el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;MotorAudio.play('sticker');options(state)});
       el.querySelectorAll('[data-wheel]').forEach(b=>b.onclick=()=>{state.wheelStyle=+b.dataset.wheel;Motor.call('setWheels');options(state)});
@@ -113,9 +114,14 @@
       el.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{state.size=+b.dataset.size;MotorAudio.play();options(state)});
     }else{
       const vehicles=page==='track'?[1,3].map(t=>'<button class="chip" data-type="'+t+'" aria-pressed="'+(state.type===t)+'">'+names[t]+'</button>').join(''):'';
+      if(page==='wash')el.classList.add('washChoices');
       el.innerHTML=vehicles+Art.colors.map((c,i)=>'<button class="chip" data-color="'+i+'" aria-label="'+colors[i]+'" aria-pressed="'+(state.color===i)+'"><i class="swatch" style="background:'+c+'"></i></button>').join('');
       el.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{state.type=+b.dataset.type;Motor.call('setVehicle');MotorAudio.play();options(state)});
-      el.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.color=+b.dataset.color;Motor.call('setColor');MotorAudio.play();options(state)});
+      if(page==='wash'){
+        el.insertAdjacentHTML('beforeend',WashArt.patterns.map(([n,label])=>'<button class="effectChoice patternChoice" data-pattern="'+n+'" aria-label="'+label+' pattern" aria-pressed="'+(state.pattern===n)+'">'+WashArt.preview(n)+'<span>'+label+'</span></button>').join(''));
+        el.querySelectorAll('[data-pattern]').forEach(b=>b.onclick=()=>{state.pattern=b.dataset.pattern;Motor.call('setColor');MotorAudio.play();options(state)});
+      }
+      el.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.color=+b.dataset.color;if(page==='wash')state.pattern='solid';Motor.call('setColor');MotorAudio.play();options(state)});
       if(page==='wash'){
         el.insertAdjacentHTML('beforeend',[0,1,2].map(i=>'<button class="chip sizeChip" data-size="'+i+'" aria-label="'+['Small tool','Medium tool','Large tool'][i]+'" aria-pressed="'+(state.size===i)+'"><i style="width:'+(9+i*6)+'px;height:'+(9+i*6)+'px"></i></button>').join(''));
         el.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{state.size=+b.dataset.size;MotorAudio.play();options(state)});
@@ -218,7 +224,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js');
+      await script('./motor.js?v=11.0.19');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }

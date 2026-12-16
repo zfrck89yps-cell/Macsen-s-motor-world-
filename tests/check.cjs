@@ -37,7 +37,7 @@ const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const carSounds=[];
 const audio={playCar(n){carSounds.push(n)},play(){},layers(){},stop(){},unlock(){},warmWash(){}};
 const ctx=vm.createContext({Phaser,TrackArt:require('../track-art.js'),MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
-vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage-meta-v17.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'wash-art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage-meta-v17.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
 const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
 const wash=new Wash({type:0,color:0,tool:'sponge',size:1},()=>{});wash.create();
@@ -53,7 +53,7 @@ wash.brushes[0].speed=36;wash.spinBrush(wash.brushes[0],40);assert.ok(wash.brush
 wash.state.tool='foam';wash.apply({id:9,x:400,y:330},true);
 assert.ok(wash.remaining<wash.initialMud,'foam cleans');
 wash.stickers=[];wash.state.sticker='rocket';wash.decalAt(300,260);wash.decalAt(300,260);
-assert.ok(wash.stickers.length<=1,'nearby stickers do not pile up');
+assert.equal(wash.stickers.length,2,'nearby taps preserve previous stickers');
 // A tap near trim snaps to a usable body panel.
 wash.panelAlpha=new Uint8ClampedArray(945*600*4);
 for(let y=350;y<430;y++)for(let x=440;x<550;x++)wash.panelAlpha[(y*945+x)*4+3]=255;
@@ -170,3 +170,16 @@ for(const kind of ['steam','rain']){
 for(let t=0;t<16;t++)assert.ok(fs.statSync(path.join(root,'assets','garage-v17-'+t+'.webp')).size>1000);
 assert.ok(gameUI.includes("go('garage')"));
 console.log('Complete garage previews and upper-third nozzle cleaning passed');
+
+const art=vm.runInContext('WashArt',ctx);
+assert.equal(art.decals.length,12);
+for(const [key] of art.decals)assert.ok(fs.statSync(path.join(root,'assets','race-decal-'+key+'.webp')).size>1000);
+for(const [key] of art.patterns){
+ const map=art.patternMap(key);
+ assert.ok(map.some(v=>v!==0),key+' has visible ink');
+ assert.equal(art.patternMap(key),map,'pattern map reused');
+}
+assert.equal(art.patternMap('solid'),null);
+wash.state.pattern='stars';wash.rebuildPanel();wash.paintAt(300,260);
+assert.ok(wash.paintDirty,'pattern painting works');
+console.log('Racing decals, persistent placement and paint patterns passed');

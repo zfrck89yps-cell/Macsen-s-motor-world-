@@ -13,7 +13,7 @@ const Motor = (() => {
     preload(){
       const img=n=>this.load.image(n,GarageVehicles.asset(n)||'assets/'+n+'.webp');
       if(this.sys.settings.key==='wash'){
-        ['wash-lift',...['flag','flame','bolt','rocket','trophy','gear'].map(n=>'decal-'+n),
+        ['wash-lift',...WashArt.decals.map(([n])=>'race-decal-'+n),
           ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)].forEach(n=>{
             this.load.image(n.startsWith('icon-')?'tool-'+n.slice(5):n,'assets/'+n+'.webp');
           });
@@ -165,6 +165,7 @@ const Motor = (() => {
       this.paintTex=this.textures.createCanvas('wash-paint',945,600);
       this.mudTex=this.textures.createCanvas('wash-mud',945,600);
       this.decalTex=this.textures.createCanvas('wash-decals',945,600);
+      this.decalStamp=document.createElement('canvas');this.decalStamp.width=945;this.decalStamp.height=600;
       this.decalImage=this.add.image(WX,WY,'wash-decals').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(6);
       this.stampCanvas=document.createElement('canvas');this.stampCanvas.width=945;this.stampCanvas.height=600;
       this.paintImage=this.add.image(WX,WY,'wash-paint').setOrigin(0).setDisplaySize(630*WS,400*WS).setDepth(2);
@@ -266,11 +267,16 @@ const Motor = (() => {
       const hex=parseInt(Art.colors[this.state.color].slice(1),16);
       const rgb=[hex>>16,(hex>>8)&255,hex&255],peak=Math.max(...rgb)||1;
       const hue=rgb.map(c=>c/peak),light=.68+.32*peak/255;
+      const inkMap=WashArt.patternMap(this.state.pattern);
       for(let i=0;i<d.length;i+=4){
         if(!d[i+3])continue;
         const hi=Math.max(d[i],d[i+1],d[i+2]),lo=Math.min(d[i],d[i+1],d[i+2]);
         const sat=Math.min(1,(hi-lo)/Math.max(1,hi)/.65),v=hi*light;
-        for(let j=0;j<3;j++)d[i+j]=Math.round(v*(1-sat+sat*hue[j]));
+        const ink=inkMap?inkMap[Math.floor(Math.floor(i/4/945)/2)*473+Math.floor(((i/4)%945)/2)]:0;
+        for(let j=0;j<3;j++){
+          const base=v*(1-sat+sat*hue[j]);
+          d[i+j]=Math.round(ink>0?base+(255-base)*.56:ink<0?base*.49:base);
+        }
       }
       ctx.putImageData(image,0,0);this.panelAlpha=d;
     }
@@ -295,34 +301,28 @@ const Motor = (() => {
         const ix=Math.round(xx),iy=Math.round(yy);
         return ix>=0&&ix<945&&iy>=0&&iy<600?this.panelAlpha[(iy*945+ix)*4+3]:0;
       };
-      const fits=(cx,cy,size)=>{
-        if(alpha(cx,cy)<180)return false;
-        for(const f of [.5,1])for(let i=0;i<12;i++){
-          const a=i*Math.PI/6,r=size*.51*f;
-          if(alpha(cx+Math.cos(a)*r,cy+Math.sin(a)*r)<180)return false;
-        }
-        return true;
-      };
-      // Find a nearby clear patch of bodywork when tapping an edge or trim.
-      let spot=null;
-      for(const size of [54,42,30,22]){
-        for(let r=0;r<=60&&!spot;r+=5){
-          const count=r?24:1;
+      // Snap only when a tap lands outside the painted body. Clip the vinyl
+      // at panel edges so narrow panels can still accept a decal.
+      let cx=px,cy=py;
+      if(alpha(cx,cy)<100){
+        let found=false;
+        for(let r=3;r<=72&&!found;r+=3){
+          const count=Math.max(12,Math.ceil(r*1.5));
           for(let i=0;i<count;i++){
-            const a=i*Math.PI*2/count,cx=px+Math.cos(a)*r,cy=py+Math.sin(a)*r;
-            if(fits(cx,cy,size)){spot={x:cx,y:cy,size};break}
+            const a=i*Math.PI*2/count,xx=px+Math.cos(a)*r,yy=py+Math.sin(a)*r;
+            if(alpha(xx,yy)>=100){cx=xx;cy=yy;found=true;break}
           }
         }
-        if(spot)break;
+        if(!found)return false;
       }
-      if(!spot)return false;
-      this.stickers=this.stickers.filter(s=>Math.hypot(s.x-spot.x,s.y-spot.y)>(s.size+spot.size)*.48);
-      this.stickers.push({...spot,key:'decal-'+(this.state.sticker||'flag')});
-      if(this.stickers.length>24)this.stickers.shift();
-      const out=this.decalTex.context;out.clearRect(0,0,945,600);
-      for(const s of this.stickers){
-        const f=this.source(s.key);out.drawImage(f.image,f.x,f.y,f.w,f.h,s.x-s.size/2,s.y-s.size/2,s.size,s.size);
-      }
+      const key='race-decal-'+(this.state.sticker||'sprint'),f=this.source(key);
+      const stamp=this.decalStamp.getContext('2d'),width=112,height=56;
+      stamp.clearRect(0,0,945,600);
+      stamp.drawImage(f.image,f.x,f.y,f.w,f.h,cx-width/2,cy-height/2,width,height);
+      stamp.globalCompositeOperation='destination-in';stamp.drawImage(this.panelCanvas,0,0);
+      stamp.globalCompositeOperation='source-over';
+      this.decalTex.context.drawImage(this.decalStamp,0,0);
+      this.stickers.push({x:cx,y:cy,key});
       this.decalTex.refresh();return true;
     }
     spinBrush(b,delta){
