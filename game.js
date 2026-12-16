@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.26';
+  const version='11.0.27';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -52,15 +52,20 @@
     bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('garage')};id('trackTile').onclick=()=>{MotorAudio.play();go('courses')};
   }
   function garageMenu(){
-    app.innerHTML=floatingControls()+'<section class="garageMenu" aria-label="Garage"><div class="garageCards">'+names.map((n,i)=>'<button class="garageCard" data-vehicle="'+i+'" aria-label="'+n+'"><img src="'+GarageVehicles.preview(i)+'" alt=""><span>'+n+'</span></button>').join('')+'</div></section>';
-    bindHeader();app.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{wash.type=+b.dataset.vehicle;wash.pattern='solid';wash.wheelStyles=[0,0];wash.wheelStyle=0;if(!SpriteMeta[wash.type].wheels.length&&wash.tool==='wheels')wash.tool='sponge';MotorAudio.play();go('wash')});
+    app.innerHTML=floatingControls()+'<section class="garageMenu" aria-label="Garage"><div class="garageCards">'+names.map((n,i)=>'<button class="garageCard" data-vehicle="'+i+'" aria-label="'+n+'"><span class="garageThumbSlot" aria-hidden="true"><i class="garageThumb" style="background-position:'+((i%4)*100/3)+'% '+(Math.floor(i/4)*100/3)+'%"></i></span><span>'+n+'</span></button>').join('')+'</div></section>';
+    bindHeader();warmGarage();app.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{wash.type=+b.dataset.vehicle;warmVehicle(wash.type);wash.pattern='solid';wash.wheelStyles=[0,0];wash.wheelStyle=0;if(!SpriteMeta[wash.type].wheels.length&&wash.tool==='wheels')wash.tool='sponge';MotorAudio.play();go('wash')});
   }
   function garageIcon(){return icon('garage')}
   function courseMenu(){
     app.innerHTML=floatingControls()+'<section class="courseMenu" aria-label="Monster Track courses"><div class="courseCards">'+MotorCourses.themes.map((t,i)=>
         '<button class="courseCard" data-course="'+i+'" aria-label="'+t.name+'"><img src="./assets/preview-course-'+i+'.webp" alt=""><span>'+t.name+'</span></button>').join('')+'</div></section>';
     bindHeader();
-    app.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{track.course=+b.dataset.course;MotorAudio.play();go('track')});
+    const start=()=>{if(page==='courses'&&typeof fetch==='function')warmCourse(0)};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(start,{timeout:1200});else setTimeout(start,100);
+    app.querySelectorAll('[data-course]').forEach(b=>{
+      b.onpointerdown=()=>warmCourse(+b.dataset.course);
+      b.onclick=()=>{track.course=+b.dataset.course;warmCourse(track.course);MotorAudio.play();go('track')};
+    });
   }
   function settings(){
     const overlay=document.createElement('div');overlay.className='overlay';
@@ -110,7 +115,7 @@
       el.classList.add('washChoices');
       el.innerHTML=state.tool==='sticker'?stickers.map(([n,label],i)=>'<button class="effectChoice" data-sticker="'+n+'" aria-label="'+label+'" aria-pressed="'+((state.sticker||'number')===n)+'"><img class="effectArt" src="./assets/approved-decal-'+n+'.webp" alt=""><span>'+label+'</span></button>').join(''):
         styles.map((n,i)=>'<button class="effectChoice" data-wheel="'+i+'" aria-pressed="'+((state.wheelStyle||0)===i)+'"><img class="effectArt" src="'+GarageVehicles.wheelPreview(state.type,i)+'" alt=""><span>'+n+'</span></button>').join('');
-      el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;MotorAudio.play('sticker');options(state)});
+      el.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{state.sticker=b.dataset.sticker;Motor.call('prepareSticker');MotorAudio.play('sticker');options(state)});
       el.querySelectorAll('[data-wheel]').forEach(b=>b.onclick=()=>{state.wheelStyle=+b.dataset.wheel;Motor.call('setWheels');options(state)});
       return;
     }
@@ -177,6 +182,7 @@
       app.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
         state.tool=b.dataset.tool;app.querySelectorAll('[data-tool]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
         notify({sponge:'Rub the mud',brush:'Brush the mud',foam:'Add foam',water:'Spray water',sticker:'Pick a sticker and tap the car',wheels:'Choose wheels',paint:'Paint the panels',mud:'Add mud'}[state.tool]);
+        if(state.tool==='sticker')Motor.call('prepareSticker');
         MotorAudio.play();options(state);
       });
       id('againBtn').onclick=()=>{state.pattern='solid';engine.call('reset');options(state);MotorAudio.play()};
@@ -186,6 +192,40 @@
       id('coursesBtn').onclick=()=>go('courses');
       id('againBtn').onclick=()=>{if(id('finishCard'))id('finishCard').remove();engine.call('reset')};
     }
+  }
+  // Fetch at low priority after the garage is visible. The service worker and
+  // HTTP cache reuse these responses when Phaser opens the wash.
+  const warmed=new Map();
+  function warm(url){
+    if(!warmed.has(url)){
+      const task=fetch(url,{priority:'low'}).then(r=>{
+        if(!r.ok)throw Error('Preload failed');
+        return r.arrayBuffer();
+      }).catch(()=>{warmed.delete(url)});
+      warmed.set(url,task);
+    }
+    return warmed.get(url);
+  }
+  function warmVehicle(t){
+    if(typeof fetch!=='function')return;
+    for(const key of ['wash-body-'+t,'panel-v8-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1'])
+      warm(GarageVehicles.asset(key)||'./assets/'+key+'.webp');
+  }
+  function warmCourse(i){
+    if(typeof fetch!=='function')return;
+    for(const key of [MotorCourses.themes[i].bg,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1','track-road-'+i,'track-earth-'+i,'sticker-star'])
+      warm('./assets/'+key+'.webp');
+  }
+  function warmGarage(){
+    const start=()=>{
+      if(page!=='garage'||typeof fetch!=='function')return;
+      for(const url of ['./vendor/phaser.min.js','./motor.js?v=11.0.27','./assets/wash-lift.webp',
+        './assets/brush-spin-0.webp','./assets/brush-spin-1.webp'])warm(url);
+      warmVehicle(0);
+    };
+    // Let the garage paint and accept input before starting background work.
+    if(typeof requestIdleCallback==='function')requestIdleCallback(start,{timeout:1200});
+    else setTimeout(start,100);
   }
   let enginePromise=null,navigating=false;
   function script(src){
@@ -198,7 +238,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js?v=11.0.26');
+      await script('./motor.js?v=11.0.27');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }
@@ -207,8 +247,8 @@
     if(next==='home')window.dispatchEvent(new Event('motor-home'));
     if(next==='wash'){
       navigating=true;
-      const loading=document.createElement('div');loading.className='sceneLoading';loading.textContent='Loading game…';app.appendChild(loading);
-      try{await ensureEngine()}catch(_){loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
+      const loading=document.createElement('div');loading.className='sceneLoading washPreparing';loading.setAttribute('role','status');loading.innerHTML=GarageVehicles.loadingMarkup(wash.type);app.appendChild(loading);
+      try{await ensureEngine()}catch(_){loading.className='sceneLoading';loading.textContent='Could not load game. Check your connection and try again.';setTimeout(()=>loading.remove(),3000);navigating=false;return}
       loading.remove();navigating=false;
     }
     CanvasTrack.destroy();if(typeof Motor!=='undefined')Motor.destroy();page=next;app.className=next==='home'?'homeScreen':next==='garage'?'courseScreen garageScreen':next==='courses'?'courseScreen':next==='track'?'trackScreen':next==='wash'?'washScreen':'';

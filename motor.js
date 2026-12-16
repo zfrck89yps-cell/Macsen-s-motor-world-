@@ -13,7 +13,7 @@ const Motor = (() => {
     preload(){
       const img=n=>this.load.image(n,GarageVehicles.asset(n)||'assets/'+n+'.webp');
       if(this.sys.settings.key==='wash'){
-        ['wash-lift',...WashArt.decals.map(([n])=>'approved-decal-'+n),
+        ['wash-lift',
           ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)].forEach(n=>{
             this.load.image(n.startsWith('icon-')?'tool-'+n.slice(5):n,'assets/'+n+'.webp');
           });
@@ -243,7 +243,7 @@ const Motor = (() => {
       for(let i=0;i<this.weights.length;i++){this.weights[i]=sampled[i*4+3];this.remaining+=this.weights[i]*8}
       this.initialMud=this.remaining;this.maskData=small.createImageData(189,120);
       for(let i=0;i<this.weights.length;i++){const j=i*4;this.maskData.data[j]=255;this.maskData.data[j+1]=255;this.maskData.data[j+2]=255}
-      this.renderMud();this.paintTex.refresh();this.rebuildHit();
+      this.renderMud();this.paintTex.refresh();this.coatHit=coat.getImageData(0,0,945,600).data;
       this.lastMudCheck=0;this.lastMudRender=-1000;this.progress=0;this.finished=false;this.foam=[];
       this.notify('Rub the mud away');
     }
@@ -309,7 +309,20 @@ const Motor = (() => {
       if(!SpriteMeta[t].wheels.length)return;
       if(k)this.loadWashAssets(['rim-detail-'+t+'-'+k],apply);else apply();
     }
+    prepareSticker(){
+      const key='approved-decal-'+(this.state.sticker||'number');
+      this.loadWashAssets([key],()=>{});
+    }
     decalAt(x,y){
+      const requested='approved-decal-'+(this.state.sticker||'number');
+      if(!this.textures.exists(requested)){
+        this.loadWashAssets([requested],()=>{
+          if(this.state.tool==='sticker'&&requested==='approved-decal-'+(this.state.sticker||'number')&&this.textures.exists(requested)){
+            if(this.decalAt(x,y))MotorAudio.play('sticker');
+          }
+        });
+        return false;
+      }
       const px=x*1.5,py=y*1.5;
       const alpha=(xx,yy)=>{
         const ix=Math.round(xx),iy=Math.round(yy);
@@ -778,7 +791,10 @@ const Motor = (() => {
   function mount(kind,host,state,notify,report){
     destroy();
     const [w,h]=dimensions(host),Scene=kind==='wash'?Wash:Track;
-    const loading=document.createElement('div');loading.className='sceneLoading';loading.textContent='Loading…';host.appendChild(loading);
+    const loading=document.createElement('div');loading.className='sceneLoading';
+    if(kind==='wash'){loading.classList.add('washPreparing');loading.setAttribute('role','status');loading.innerHTML=GarageVehicles.loadingMarkup(state.type)}
+    else loading.textContent='Loading…';
+    host.appendChild(loading);
     current=new Scene(state,notify,report);
     game=new Phaser.Game({
       type:Phaser.AUTO,parent:host,width:w,height:h,backgroundColor:'#b8e9ef',

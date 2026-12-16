@@ -12,6 +12,10 @@ const GarageVehicles=(()=>{
     return null;
   }
   function preview(t){return './assets/'+('garage-v17-'+t)+'.webp'}
+  function loadingMarkup(t){
+    const pos=((t%4)*100/3)+'% '+(Math.floor(t/4)*100/3)+'%';
+    return '<div class="washLoadingPreview" aria-hidden="true"><i class="garageThumb" style="background-position:'+pos+'"></i></div><span class="loadingLabel">Getting the wash ready…</span>';
+  }
   function wheelPreview(t,style){return './assets/'+(style?'rim-detail':'wheel')+'-'+(t<4?t:0)+'-'+(style||0)+'.webp'}
-  return {names,meta,asset,preview,wheelPreview};
+  return {names,meta,asset,preview,wheelPreview,loadingMarkup};
 })();
