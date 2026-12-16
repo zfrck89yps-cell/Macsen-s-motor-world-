@@ -13,7 +13,7 @@ const Motor = (() => {
     preload(){
       const img=n=>this.load.image(n,GarageVehicles.asset(n)||'assets/'+n+'.webp');
       if(this.sys.settings.key==='wash'){
-        ['wash-lift',...WashArt.decals.map(([n])=>'livery-decal-'+n),
+        ['wash-lift',...WashArt.decals.map(([n])=>'approved-decal-'+n),
           ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n)].forEach(n=>{
             this.load.image(n.startsWith('icon-')?'tool-'+n.slice(5):n,'assets/'+n+'.webp');
           });
@@ -182,7 +182,7 @@ const Motor = (() => {
         move:(p,previous)=>{
           this.activeTouches.set(p.id,p);
           const zoom=this.cameras.main.zoom||1;
-          const n=Math.min(48,Math.max(1,Math.ceil(Math.hypot(p.x-previous.x,p.y-previous.y)/zoom/18)));
+          const n=Math.min(48,Math.max(1,Math.ceil(Math.hypot(p.x-previous.x,p.y-previous.y)/zoom/(this.state.tool==='paint'&&this.state.pattern&&this.state.pattern!=='solid'?4:18))));
           for(let i=1;i<=n;i++){const t=i/n;this.apply({...p,x:previous.x+(p.x-previous.x)*t,y:previous.y+(p.y-previous.y)*t})}
         },end:p=>this.release(p)
       });
@@ -320,7 +320,7 @@ const Motor = (() => {
       let spot=null,best=-Infinity;
       const radius=alpha(px,py)>=100?30:72;
       for(const scale of [1,.78,.58]){
-        const width=156*scale,height=62.4*scale;
+        const width=156*scale,height=97.5*scale;
         for(let r=0;r<=radius;r+=10){
           const count=r?12:1;
           for(let k=0;k<count;k++){
@@ -338,7 +338,7 @@ const Motor = (() => {
       }
       if(!spot)return false;
       const {cx,cy,width,height}=spot;
-      const key='livery-decal-'+(this.state.sticker||'sprint'),f=this.source(key);
+      const key='approved-decal-'+(this.state.sticker||'number'),f=this.source(key);
       const stamp=this.decalStamp.getContext('2d');
       stamp.clearRect(0,0,945,600);
       stamp.drawImage(f.image,f.x,f.y,f.w,f.h,cx-width/2,cy-height/2,width,height);
@@ -413,7 +413,12 @@ const Motor = (() => {
     }
     paintAt(x,y){
       const ctx=this.paintTex.context,px=x*1.5,py=y*1.5,r=(18+10*(this.state.size??1))*1.5;
-      ctx.save();ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.clip();
+      ctx.save();ctx.beginPath();
+      if(this.state.pattern&&this.state.pattern!=='solid'){
+        // A roller deposits a wide band. Repeated stamps join during a swipe.
+        ctx.rect(px-r*.32,py-r,r*.64,r*2);
+      }else ctx.arc(px,py,r,0,Math.PI*2);
+      ctx.clip();
       ctx.drawImage(this.panelCanvas,0,0);ctx.restore();this.paintDirty=true;
 
     }

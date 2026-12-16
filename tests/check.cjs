@@ -173,13 +173,13 @@ console.log('Complete garage previews and upper-third nozzle cleaning passed');
 
 const art=vm.runInContext('WashArt',ctx);
 assert.equal(art.decals.length,12);
-for(const [key] of art.decals)assert.ok(fs.statSync(path.join(root,'assets','livery-decal-'+key+'.webp')).size>1000);
+for(const [key] of art.decals)assert.ok(fs.statSync(path.join(root,'assets','approved-decal-'+key+'.webp')).size>1000);
 assert.equal(art.patterns.length,6);
 for(const [key] of art.patterns){
  let fills=0;
- const c=context();c.fill=()=>fills++;
+ const c=context();c.fill=()=>fills++;c.fillRect=()=>fills++;
  art.drawLivery(c,key,[0,0,945,600],'#f45b46');
- assert.ok(fills>0,key+' draws a full-body design');
+ assert.ok(fills>0,key+' draws repeating paint');
 }
 wash.state.pattern='stars';wash.rebuildPanel();wash.applyWrap();wash.paintAt(300,260);
 assert.ok(wash.paintDirty,'pattern painting works');
