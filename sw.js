@@ -1,8 +1,8 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v11.0.23';
-const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./garage-meta-v17.js','./wash-art.js','./garage.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.23','./game.js','./updates.js','./update.html',
+const VERSION='motor-world-v11.0.24';
+const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./garage-meta-v17.js','./wash-art.js','./garage.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.24','./game.js','./updates.js','./update.html',
   './assets/motor-world-logo-v12.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v10.webp','./assets/menu-track-v10.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
-  ...['nav-mute','nav-sound','nav-home','nav-settings','nav-garage','preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
+  ...['button-sponge','button-brush','button-foam','button-mud','button-paint','button-water','button-stickers','button-wheels','button-again','button-accelerate','button-brake','button-jump','button-roll','button-boost','button-horn','button-courses','button-race-again','nav-mute','nav-sound','nav-home','nav-settings','nav-garage','preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',
   ...['number','flame','bolt','wing','flag','turbo','trail','helmet','stars','shark','shield','eagle'].map(n=>'approved-decal-'+n),
   ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n),
@@ -11,7 +11,7 @@ const WASH=['wash-lift','brush-spin-0','brush-spin-1',
 const GARAGE=['mud-grain-v16',...Array.from({length:4},(_,i)=>'garage-v17-'+i),...Array.from({length:12},(_,i)=>['wash-body-'+(i+4),'panel-v8-'+(i+4),'garage-v17-'+(i+4)]).flat()];
 const TRACK=['landscape','course-desert','course-snow','course-jungle','course-city','course-space','sticker-star',
   ...Array.from({length:6},(_,i)=>['track-road-'+i,'track-earth-'+i,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1']).flat()];
-const FILES=[...SHELL,'./motor.js?v=11.0.23','./vendor/phaser.min.js',...[...WASH,...GARAGE,...TRACK].map(n=>'./assets/'+n+'.webp'),
+const FILES=[...SHELL,'./motor.js?v=11.0.24','./vendor/phaser.min.js',...[...WASH,...GARAGE,...TRACK].map(n=>'./assets/'+n+'.webp'),
   ...['wash-engine','wash-exhaust','wash-horn','wash-steam','wash-water','wash-brush','wash-sponge','wash-foam','engine','exhaust','horn','water','brush','foam','sponge','wheel','sticker','jump','land','finish','crush','steam'].map(n=>'./sounds/'+n+'.wav')];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(VERSION);

@@ -4,11 +4,13 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.23';
+  const version='11.0.24';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
-  const icon=(n)=>navigationIcon(n)||extraIcon(n)||(['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
+  const gameButtons=new Set(['sponge','brush','foam','mud','paint','water','stickers','wheels','again','accelerate','brake','jump','roll','boost','horn','courses','race-again']);
+  const buttonArt=n=>'<img class="buttonArt" alt="" src="./assets/button-'+n+'.webp">';
+  const icon=(n)=>gameButtons.has(n)?buttonArt(n):navigationIcon(n)||extraIcon(n)||(['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
     ? '<img class="toolArt" alt="" src="./assets/icon-'+n+'.webp">' : Art.icon(n));
   function navigationIcon(n){
     if(!['home','sound','mute','settings','garage'].includes(n))return '';
@@ -136,44 +138,8 @@
       }
     }
   }
-  function driveIcon(key){
-    const shapes={
-      accelerate:`
-        <path d="M27 69 38 21q2-7 9-7h20q7 0 5 7L61 69q-2 7-9 7H32q-7 0-5-7Z" fill="#174b42" transform="translate(2 4)"/>
-        <path d="M27 69 38 21q2-7 9-7h20q7 0 5 7L61 69q-2 7-9 7H32q-7 0-5-7Z" fill="url(#face)" stroke="#174b42" stroke-width="3"/>
-        <path d="m43 26 20 0m-23 10h20m-23 10h20m-23 10h20m-23 10h20" stroke="#21794c" stroke-width="4" stroke-linecap="round"/>
-        <path d="M9 30h20M5 42h19M11 54h12" stroke="#e2ffb3" stroke-width="5" stroke-linecap="round"/>`,
-      brake:`
-        <path d="M41 12h12v22H41Z" fill="#a6c6d5" stroke="#59353c" stroke-width="3"/>
-        <path d="M20 34q27-11 54 0l-4 30q-23 15-46 0Z" fill="#79313e" transform="translate(0 5)"/>
-        <path d="M20 34q27-11 54 0l-4 30q-23 15-46 0Z" fill="url(#face)" stroke="#75303d" stroke-width="3"/>
-        <path d="m29 39 35 0m-34 9h33m-32 9h30" stroke="#993747" stroke-width="5" stroke-linecap="round"/>
-        <path d="M27 33q20-7 39-1" fill="none" stroke="#ffd8cf" stroke-width="3" stroke-linecap="round"/>`,
-      jump:`<path d="M22 15h52M22 77h52" stroke="#75451e" stroke-width="9" stroke-linecap="round"/><path d="M28 18 69 28 27 39 69 50 27 61 68 73" fill="none" stroke="#9c5a22" stroke-width="13" stroke-linejoin="round"/><path d="M28 18 69 28 27 39 69 50 27 61 68 73" fill="none" stroke="url(#face)" stroke-width="8" stroke-linejoin="round"/>`,
-      roll:`
-        <path d="M23 59a31 31 0 1 1 43 10" fill="none" stroke="#593783" stroke-width="15" stroke-linecap="round" transform="translate(0 4)"/>
-        <path d="M23 59a31 31 0 1 1 43 10" fill="none" stroke="url(#face)" stroke-width="11" stroke-linecap="round"/>
-        <path d="m54 59 23 5-16 19Z" fill="url(#face)" stroke="#593783" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M22 31q8-15 23-17" fill="none" stroke="#f6e0ff" stroke-width="3" stroke-linecap="round"/>`,
-      boost:`
-        <path d="M11 70q20-15 20-33l13 9q0-20 25-37-6 19 5 30 18 23-10 36Z" fill="#a34620" transform="translate(1 5)"/>
-        <path d="M11 70q20-15 20-33l13 9q0-20 25-37-6 19 5 30 18 23-10 36Z" fill="url(#face)" stroke="#a34620" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M29 69q16-6 27-29 15 17 1 29Z" fill="#fff2a2"/>
-        <path d="M7 50h12M5 60h10" stroke="#ffe49b" stroke-width="4" stroke-linecap="round"/>`,
-      horn:`
-        <path d="M12 34h22l28-18v53L34 51H12Z" fill="#895420" transform="translate(0 4)"/>
-        <path d="M12 34h22l28-18v53L34 51H12Z" fill="url(#face)" stroke="#795322" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M18 34v17m17-17v17" stroke="#b17825" stroke-width="3"/>
-        <ellipse cx="62" cy="42" rx="7" ry="26" fill="#a66b24" stroke="#795322" stroke-width="3"/>
-        <ellipse cx="63" cy="42" rx="3" ry="17" fill="#70491f"/>
-        <path d="M73 31q9 11 0 22m6-31q16 20 0 40" fill="none" stroke="#fff1a0" stroke-width="4" stroke-linecap="round"/>`
-    };
-    const colors={accelerate:['#edffad','#51cd79','#219553'],brake:['#ffd4ba','#f66a66','#ca3448'],jump:['#fff2a6','#ffb643','#e17c1d'],roll:['#f8dcff','#b77bff','#7940c3'],boost:['#fff59b','#ffab32','#f05a25'],horn:['#fff5b6','#f8cc50','#cb8725']}[key];
-    return '<svg viewBox="0 0 96 92" aria-hidden="true"><defs><linearGradient id="face-'+key+'" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset=".48" stop-color="'+colors[1]+'"/><stop offset="1" stop-color="'+colors[2]+'"/></linearGradient></defs>'+shapes[key].replaceAll('url(#face)','url(#face-'+key+')')+'</svg>';
-  }
-  function raceIcon(kind){
-    return kind==='flag'?'<svg viewBox="0 0 64 64"><path d="M12 58V8" stroke="#183b59" stroke-width="5"/><path d="M15 9h40v32H15z" fill="white" stroke="#183b59" stroke-width="2"/>'+Array.from({length:12},(_,i)=>((i%4+Math.floor(i/4))%2?'<rect x="'+(15+i%4*10)+'" y="'+(9+Math.floor(i/4)*10.67)+'" width="10" height="10.67" fill="#183b59"/>':'')).join('')+'</svg>':'<svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="44" rx="19" fill="none" stroke="#183b59" stroke-width="14"/><rect x="8" y="10" width="48" height="44" rx="19" fill="none" stroke="white" stroke-width="2" stroke-dasharray="5 4"/></svg>';
-  }
+  function driveIcon(key){return buttonArt(key)}
+  function raceIcon(kind){return buttonArt(kind==='flag'?'race-again':'courses')}
   function driveRail(){
     return '<aside class="driveRail" aria-label="Driving controls">'+
       [['accelerate','Go'],['brake','Brake'],['jump','Jump'],['roll','Roll'],['boost','Boost'],['horn','Horn']].map(([key,label])=>
@@ -181,14 +147,14 @@
   }
   function play(){
     const state=page==='wash'?wash:track,engine=page==='track'?CanvasTrack:Motor;
-    const dock=page==='wash'?tools.filter(([key])=>key!=='wheels'||SpriteMeta[state.type].wheels.length).map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key)+'<span>'+label+'</span></button>').join(''):'';
+    const dock=page==='wash'?tools.filter(([key])=>key!=='wheels'||SpriteMeta[state.type].wheels.length).map(([key,label])=>'<button class="tool" data-tool="'+key+'" aria-pressed="'+(state.tool===key)+'">'+icon(key==='sticker'?'stickers':key)+'<span>'+label+'</span></button>').join(''):'';
     if(page==='track'){
       app.innerHTML=header()+'<section class="play trackPlay">'+
         '<div class="scene" id="scene"><div class="raceStatus"><div class="raceBar"><i id="raceFill"></i></div><span id="raceScore">★ 0 / 0</span></div></div>'+
         '<div class="trackFooter">'+driveRail()+'<div class="trackActions"><button class="smallAction" id="coursesBtn">'+raceIcon('track')+'<span>Courses</span></button><button class="smallAction" id="againBtn" aria-label="Race again">'+raceIcon('flag')+'<span>Again</span></button></div></div></section>';
     }else{
       app.innerHTML=header()+'<section class="play washPlay"><div class="scene" id="scene"><div class="sceneHint" id="hint">Tap or rub the vehicle</div><button id="garageBtn" aria-label="Garage">'+garageIcon()+'</button></div><div class="options" id="options"></div><div class="dock">'+dock+
-        '<button class="tool" id="againBtn">'+icon('replay')+'<span>Again</span></button></div></section>';
+        '<button class="tool" id="againBtn">'+buttonArt('again')+'<span>Again</span></button></div></section>';
     }
     bindHeader();options(state);if(id('garageBtn'))id('garageBtn').onclick=()=>go('garage');
     const notify=s=>{
@@ -232,7 +198,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js?v=11.0.23');
+      await script('./motor.js?v=11.0.24');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }
