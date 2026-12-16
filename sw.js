@@ -1,6 +1,6 @@
 /* Bump VERSION whenever a deployed file changes. */
-const VERSION='motor-world-v11.0.16';
-const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./garage-meta-v16.js','./garage.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.16','./game.js','./updates.js','./update.html',
+const VERSION='motor-world-v11.0.17';
+const SHELL=['./','./index.html','./style.css','./art.js','./audio.js','./garage-meta-v17.js','./garage.js','./sprites.js','./courses.js','./track-art.js','./track-canvas.js?v=11.0.17','./game.js','./updates.js','./update.html',
   './assets/motor-world-logo-v12.svg','./assets/menu-backdrop.svg','./assets/menu-wash-v10.webp','./assets/menu-track-v10.webp','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
   ...['preview-wash','preview-track',...Array.from({length:6},(_,i)=>'preview-course-'+i)].map(n=>'./assets/'+n+'.webp')];
 const WASH=['wash-lift','brush-spin-0','brush-spin-1',
@@ -8,7 +8,7 @@ const WASH=['wash-lift','brush-spin-0','brush-spin-1',
   ...['sponge','brush','foam','water','paint','mud'].map(n=>'icon-'+n),
   ...Array.from({length:4},(_,t)=>['wash-body-'+t,'panel-v8-'+t,'coat-'+t,'wheel-'+t+'-0','wheel-'+t+'-1',
     ...Array.from({length:5},(_,k)=>'rim-detail-'+t+'-'+(k+1))]).flat()];
-const GARAGE=['mud-grain-v16',...Array.from({length:12},(_,i)=>['wash-body-'+(i+4),'panel-v8-'+(i+4),'garage-v16-'+(i+4)]).flat()];
+const GARAGE=['mud-grain-v16',...Array.from({length:4},(_,i)=>'garage-v17-'+i),...Array.from({length:12},(_,i)=>['wash-body-'+(i+4),'panel-v8-'+(i+4),'garage-v17-'+(i+4)]).flat()];
 const TRACK=['landscape','course-desert','course-snow','course-jungle','course-city','course-space','sticker-star',
   ...Array.from({length:6},(_,i)=>['track-road-'+i,'track-earth-'+i,'racer-'+i,'racewheel-'+i+'-0','racewheel-'+i+'-1']).flat()];
 const FILES=[...SHELL,'./motor.js','./vendor/phaser.min.js',...[...WASH,...GARAGE,...TRACK].map(n=>'./assets/'+n+'.webp'),

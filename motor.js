@@ -197,6 +197,9 @@ const Motor = (() => {
         ctx.drawImage(f.image,f.x,f.y,f.w,f.h,(w.x-r)*1.5,(w.y-r)*1.5,r*3,r*3);
       });
       this.hitData=ctx.getImageData(0,0,945,600).data;
+      let top=600,bottom=0;
+      for(let y=0;y<600;y++)for(let x=0;x<945;x++)if(this.hitData[(y*945+x)*4+3]>128){top=Math.min(top,y);bottom=Math.max(bottom,y)}
+      this.carTop=top/1.5;this.carUpperLimit=(top+(bottom-top)/3)/1.5;
       this.coatHit=this.coatCanvas.getContext('2d').getImageData(0,0,945,600).data;
     }
     hit(x,y){
@@ -331,22 +334,23 @@ const Motor = (() => {
     nozzle(x,y){
       const n=this.nozzles.find(n=>Math.abs(n.x-x)<42&&Math.abs(n.y-y)<38);
       if(!n)return false;
-      n.until=this.time.now+1900;n.next=0;n.cleanNext=0;MotorAudio.play(n.kind==='steam'?'steam':'water');return true;
+      n.until=this.time.now+1900;n.next=0;n.cleanPending=true;MotorAudio.play(n.kind==='steam'?'steam':'water');return true;
     }
     sprayUpdate(time,delta){
       const dt=Math.min(delta,50)/1000,g=this.foamG;
       for(const n of this.nozzles)if(n.until>time&&time>n.next){
         n.next=time+30;
         for(let i=0;i<5;i++)this.spray.push({x:n.x+(Math.random()-.5)*25,y:n.y+7,
-          vx:(Math.random()-.5)*55,vy:n.kind==='steam'?32+Math.random()*45:180+Math.random()*100,
+          vx:(Math.random()-.5)*105,vy:n.kind==='steam'?32+Math.random()*45:180+Math.random()*100,
           life:n.kind==='steam'?1.1:.95,kind:n.kind});
-        if(!n.cleanNext||time>=n.cleanNext){
-          n.cleanNext=time+200;
-          // Apply the same gradual mud removal as the hand tools along the
-          // vertical spray column, only where it intersects the vehicle.
-          for(let yy=n.y+20;yy<530;yy+=18){
-            const x=(n.x-WX)/WS,y=(yy-WY)/WS;
-            if(this.hit(x,y))this.stampMud(x,y,false,n.kind==='steam'?'steam':'shower');
+        if(n.cleanPending){
+          n.cleanPending=false;
+          // One sponge press in the upper third, spread slightly across the roof.
+          const x=(n.x-WX)/WS+(Math.random()-.5)*24;
+          const y=this.carTop+(this.carUpperLimit-this.carTop)*(.25+Math.random()*.35);
+          if(this.hit(x,y))this.stampMud(x,y,false,'sponge',this.carUpperLimit);
+          else for(let yy=this.carTop;yy<this.carUpperLimit;yy+=3){
+            if(this.hit(x,yy)){this.stampMud(x,yy,false,'sponge',this.carUpperLimit);break}
           }
         }
       }
@@ -366,14 +370,14 @@ const Motor = (() => {
       ctx.globalCompositeOperation='destination-in';ctx.drawImage(this.maskCanvas,0,0,945,600);
       ctx.globalCompositeOperation='source-over';this.mudTex.refresh();this.mudDirty=false;
     }
-    stampMud(x,y,add=false,tool='sponge'){
+    stampMud(x,y,add=false,tool='sponge',maxY=Infinity){
       const scale={sponge:1.7,brush:1.4,water:1.55,foam:1.25,steam:.8,shower:1.15}[tool]||1;
       const power={sponge:2,brush:3,water:2,foam:1,steam:1,shower:2}[tool]||1;
       const px=x*1.5/5,py=y*1.5/5,r=(22+9*(this.state.size??1))*1.5/5*scale;
       const now=this.time.now;
       for(let yy=Math.max(0,Math.floor(py-r));yy<=Math.min(119,Math.ceil(py+r));yy++){
         for(let xx=Math.max(0,Math.floor(px-r));xx<=Math.min(188,Math.ceil(px+r));xx++){
-          if((xx-px)**2+(yy-py)**2>r*r)continue;
+          if((xx-px)**2+(yy-py)**2>r*r||yy*5/1.5>maxY)continue;
           const i=yy*189+xx;if(!this.weights[i])continue;
           const old=this.levels[i];
           if(add){this.levels[i]=8;this.remaining+=(8-old)*this.weights[i];this.finished=false}
@@ -396,7 +400,7 @@ const Motor = (() => {
       if(first&&w.y>90&&w.y<410&&(w.x<105||w.x>895)){
         const b=this.brushes[w.x<500?0:1];b.speed=48;
         this.burst(w.x,w.y,'spark',40);MotorAudio.play('brush');
-        this.nozzles.forEach(n=>{n.until=this.time.now+1900;n.next=0});return;
+        this.nozzles.forEach(n=>{n.until=this.time.now+1900;n.next=0;n.cleanPending=true});return;
       }
       const onCar=this.hit(x,y);
       if(!onCar){

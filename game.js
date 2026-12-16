@@ -4,12 +4,21 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.16';
+  const version='11.0.17';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
-  const icon=(n)=>extraIcon(n)||(['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
+  const icon=(n)=>navigationIcon(n)||extraIcon(n)||(['sponge','brush','foam','water','dryer','cloth','paint','mud'].includes(n)
     ? '<img class="toolArt" alt="" src="./assets/icon-'+n+'.webp">' : Art.icon(n));
+  function navigationIcon(n){
+    if(!['home','sound','mute'].includes(n))return '';
+    const id='nav-'+n;
+    const defs='<defs><linearGradient id="'+id+'-a" x2="0" y2="1"><stop stop-color="#f5fdff"/><stop offset=".45" stop-color="#9ce6ff"/><stop offset="1" stop-color="#339bd5"/></linearGradient><linearGradient id="'+id+'-b" x2="0" y2="1"><stop stop-color="#fff59a"/><stop offset="1" stop-color="#ff9b21"/></linearGradient></defs>';
+    let art=n==='home'?'<path d="M9 29 32 9 55 29 51 34 32 18 13 34Z" fill="url(#'+id+'-b)" stroke="#9b5018" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 32 32 20 48 32V53H37V39H27V53H16Z" fill="url(#'+id+'-a)" stroke="#174c70" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 35v13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>':
+      '<path d="M9 25h12l14-12v38L21 39H9Z" fill="url(#'+id+'-a)" stroke="#174c70" stroke-width="3" stroke-linejoin="round"/><path d="M15 28h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'+
+      (n==='sound'?'<path d="M42 23q10 9 0 18m6-25q18 16 0 32" fill="none" stroke="#f9a51e" stroke-width="4" stroke-linecap="round"/>':'<path d="m42 25 14 14m0-14L42 39" stroke="#e95146" stroke-width="4" stroke-linecap="round"/>');
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">'+defs+art+'</svg>';
+  }
   function extraIcon(n){
     if(n==='sticker')return '<svg class="toolArt" viewBox="0 0 64 64"><path d="m31 5 7 17 19 2-14 13 4 19-16-10-17 10 4-19L4 24l19-2Z" fill="#ffc83d" stroke="#a96b18" stroke-width="3" stroke-linejoin="round"/><path d="m29 13 4 11-12 2" fill="none" stroke="#fff0a3" stroke-width="4"/></svg>';
     if(n==='wheels')return '<svg class="toolArt" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#273846" stroke="#142632" stroke-width="3"/><circle cx="32" cy="32" r="17" fill="#a9c0cf" stroke="#e9f6ff" stroke-width="3"/><path d="M32 16v32M17 27l30 10M22 45l20-26" stroke="#526b7d" stroke-width="5"/><circle cx="32" cy="32" r="6" fill="#e7f4fa"/></svg>';
@@ -43,13 +52,13 @@
       '<div class="cards">'+
       '<button class="tile washTile" id="washTile" aria-label="Car Wash"><span class="art"><img alt="" src="./assets/menu-wash-v10.webp"></span>'+gameBadge('wash')+'</button>'+
       '<button class="tile trackTile" id="trackTile" aria-label="Monster Track"><span class="art"><img alt="" src="./assets/menu-track-v10.webp"></span>'+gameBadge('track')+'</button></div></section>';
-    bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('wash')};id('trackTile').onclick=()=>{MotorAudio.play();go('courses')};
+    bindHeader();id('washTile').onclick=()=>{MotorAudio.play();go('garage')};id('trackTile').onclick=()=>{MotorAudio.play();go('courses')};
   }
   function garageMenu(){
     app.innerHTML=floatingControls()+'<section class="garageMenu" aria-label="Garage"><div class="garageCards">'+names.map((n,i)=>'<button class="garageCard" data-vehicle="'+i+'" aria-label="'+n+'"><img src="'+GarageVehicles.preview(i)+'" alt=""><span>'+n+'</span></button>').join('')+'</div></section>';
     bindHeader();app.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>{wash.type=+b.dataset.vehicle;wash.wheelStyles=[0,0];wash.wheelStyle=0;if(!SpriteMeta[wash.type].wheels.length&&wash.tool==='wheels')wash.tool='sponge';MotorAudio.play();go('wash')});
   }
-  function garageIcon(){return '<svg viewBox="0 0 100 100"><path d="M12 44L50 13 88 44V88H12Z" fill="#ffc65b" stroke="#784b25" stroke-width="4"/><path d="M7 44L50 9 93 44" stroke="#c83c2e" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="24" y="43" width="52" height="45" rx="3" fill="#304c60"/><path d="M24 49H76M24 56H76" stroke="#a3bdcb" stroke-width="4"/><path d="M28 73L36 61H64L72 73V84H28Z" fill="#f34438" stroke="#842e26" stroke-width="3"/><path d="M37 63H63L67 72H33Z" fill="#b8edff"/><path d="M31 77h9m20 0h9" stroke="#fff5bb" stroke-width="5"/></svg>'}
+  function garageIcon(){return '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="garageRoof" x2="0" y2="1"><stop stop-color="#fff68e"/><stop offset="1" stop-color="#f39327"/></linearGradient><linearGradient id="garageCar" x2="0" y2="1"><stop stop-color="#ff9b76"/><stop offset="1" stop-color="#d83234"/></linearGradient></defs><path d="M10 28 32 10 54 28V55H10Z" fill="#397ca3" stroke="#174765" stroke-width="2.5"/><path d="M5 28 32 5 59 28 55 34 32 15 9 34Z" fill="url(#garageRoof)" stroke="#99591f" stroke-width="2.5" stroke-linejoin="round"/><rect x="17" y="29" width="30" height="25" rx="3" fill="#183e59"/><path d="M19 33h26m-26 5h26" stroke="#81c9e5" stroke-width="2"/><path d="m20 46 5-7h14l5 7v7H20Z" fill="url(#garageCar)" stroke="#862b32" stroke-width="2"/><path d="m26 40-3 5h18l-3-5Z" fill="#b2edff"/><path d="M23 49h5m8 0h5" stroke="#fff2a3" stroke-width="2.5" stroke-linecap="round"/></svg>'}
   function courseMenu(){
     app.innerHTML=floatingControls()+'<section class="courseMenu" aria-label="Monster Track courses"><div class="courseCards">'+MotorCourses.themes.map((t,i)=>
         '<button class="courseCard" data-course="'+i+'" aria-label="'+t.name+'"><img src="./assets/preview-course-'+i+'.webp" alt=""></button>').join('')+'</div></section>';
