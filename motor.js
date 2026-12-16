@@ -210,7 +210,17 @@ const Motor = (() => {
       this.paintTex.context.clearRect(0,0,945,600);
       this.rebuildPanel();
       const coat=this.coatCanvas.getContext('2d');coat.clearRect(0,0,945,600);
+      this.rebuildHit();
+      // Fill gaps in the supplied mud artwork using the actual vehicle silhouette.
       this.drawFrame(coat,this.source('coat-'+this.state.type));
+      const mud=coat.getImageData(0,0,945,600);
+      for(let i=0;i<mud.data.length;i+=4){
+        const a=this.hitData[i+3];if(a>mud.data[i+3]){
+          const n= Math.floor(Math.random()*38);
+          mud.data[i]=112+n;mud.data[i+1]=70+n;mud.data[i+2]=38+n;mud.data[i+3]=a;
+        }
+      }
+      coat.putImageData(mud,0,0);
       const small=this.maskCanvas.getContext('2d');small.clearRect(0,0,189,120);
       small.drawImage(this.coatCanvas,0,0,189,120);
       const sampled=small.getImageData(0,0,189,120).data;
@@ -365,6 +375,11 @@ const Motor = (() => {
     apply(p,first=false){
       const w=this.world(p),x=(w.x-WX)/WS,y=(w.y-WY)/WS,tool=this.state.tool;
       if(this.switching)return;
+      if(first&&w.y>90&&w.y<410&&(w.x<105||w.x>895)){
+        const b=this.brushes[w.x<500?0:1];b.speed=48;
+        this.burst(w.x,w.y,'spark',40);MotorAudio.play('brush');
+        this.nozzles.forEach(n=>{n.until=this.time.now+1900;n.next=0});return;
+      }
       const onCar=this.hit(x,y);
       if(!onCar){
         if(tool==='sticker'&&first&&this.decalAt(x,y)){MotorAudio.play('sticker');return}
