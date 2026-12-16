@@ -4,7 +4,7 @@
   const names=['Car','Pickup','Rescue','Monster',...GarageVehicles.names];
   const colors=['Red','Blue','Yellow','Green','Purple','Pink'];
   const tools=[['sponge','Sponge'],['brush','Brush'],['foam','Foam'],['water','Water'],['sticker','Stickers'],['wheels','Wheels'],['paint','Paint'],['mud','Mud']];
-  const version='11.0.25';
+  const version='11.0.26';
   let page='home',wash={type:0,color:0,tool:'sponge',size:1},track={type:3,color:0,course:0};
   try{MotorAudio.set(localStorage.getItem('motor-sound')!=='off')}catch(_){}
   const id=n=>document.getElementById(n);
@@ -198,7 +198,7 @@
     if(typeof Motor!=='undefined')return Promise.resolve();
     if(!enginePromise)enginePromise=(async()=>{
       if(typeof Phaser==='undefined')await script('./vendor/phaser.min.js');
-      await script('./motor.js?v=11.0.25');
+      await script('./motor.js?v=11.0.26');
     })().catch(e=>{enginePromise=null;throw e});
     return enginePromise;
   }

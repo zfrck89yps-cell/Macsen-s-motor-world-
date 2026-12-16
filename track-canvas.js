@@ -57,20 +57,20 @@ const CanvasTrack=(()=>{
     measure(){
       const r=this.host.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6,1440/Math.max(1,r.width),1080/Math.max(1,r.height));
       this.canvas.width=Math.max(1,Math.round(r.width*d));this.canvas.height=Math.max(1,Math.round(r.height*d));
-      this.zoom=1.12*Math.max(this.canvas.width/1000,this.canvas.height/560);
+      this.baseZoom=1.12*Math.max(this.canvas.width/1000,this.canvas.height/560);this.zoom=this.baseZoom;
     }
     reset(){
       this.distance=0;this.speed=330;this.cruiseSpeed=330;this.boostTime=0;this.jumpTime=0;this.rollTime=0;
-      this.done=false;this.skidTime=0;this.revTime=0;
-      this.particles=[];this.tapIndex=0;this.bank=0;this.cameraX=150;this.cameraY=280;this.lastPct=-1;this.score=0;
+      this.done=false;
+      this.particles=[];this.tapIndex=0;this.bank=0;this.cameraX=150;this.cameraY=280;this.followY=280;this.lastPct=-1;this.score=0;
       this.tokens=[];
       for(const sec of this.course.sections)if(sec.kind==='air')for(const f of [.35,.65]){
         const p=this.course.at(sec.start+(sec.end-sec.start)*f);this.tokens.push({x:p.x,y:p.y-64,got:false});
       }
       this.notify('Reach the finish!');this.report(0,0,this.tokens.length);
     }
-    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);this.revTime=.85;this.scatter((this.x||0)-120,this.y||0,'fire',35);MotorAudio.driveEffect('rev')}
-    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;this.skidTime=.85;this.revTime=0;this.scatter(this.x||0,(this.y||0)+40,'dust',55);MotorAudio.driveEffect('skid')}
+    accelerate(){if(this.done)return;this.cruiseSpeed=Math.min(560,this.cruiseSpeed+70);MotorAudio.play('engine')}
+    brake(){if(this.done)return;this.cruiseSpeed=Math.max(0,this.cruiseSpeed-70);this.boostTime=0;MotorAudio.play('crush')}
     boost(){if(this.done)return;this.boostTime=2.4;this.scatter(this.x,this.y,'nitro',35);MotorAudio.play('exhaust')}
     jump(){if(this.done||this.jumpTime>0)return;this.jumpTime=.85;this.boostTime=Math.max(this.boostTime,.65);MotorAudio.play('jump')}
     roll(){if(this.done||this.rollTime>0)return;this.rollTime=.85;if(!this.jumpTime)this.jumpTime=.85;MotorAudio.play('jump')}
@@ -80,7 +80,7 @@ const CanvasTrack=(()=>{
       for(let i=0;i<count;i++){
         const a=Math.random()*Math.PI*2,v=50+Math.random()*190;
         this.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.65,
-          color:colors[i%colors.length],r:kind==='dust'?9+Math.random()*17:3+Math.random()*7,kind});
+          color:colors[i%colors.length],r:3+Math.random()*7,kind});
       }
       if(this.particles.length>300)this.particles.splice(0,this.particles.length-300);
     }
@@ -120,15 +120,21 @@ const CanvasTrack=(()=>{
       }
     }
     draw(){
-      const ctx=this.ctx,w=this.canvas.width,h=this.canvas.height,z=this.zoom;
+      const ctx=this.ctx,w=this.canvas.width,h=this.canvas.height;
       const p=this.course.at(this.distance),wheel=this.wheels,r=(wheel[0].r+wheel[1].r)/2*.62;
       const jump=this.jumpTime>0?Math.sin(Math.PI*(1-this.jumpTime/.85))*125:0;
       const roll=this.rollTime>0?-(1-this.rollTime/.85)*Math.PI*2:0;
       this.x=p.x+Math.sin(p.angle)*(r+jump);this.y=p.y-Math.cos(p.angle)*(r+jump);
       const ahead=this.course.at(Math.min(this.course.finish,this.distance+180));
       const bend=Math.sin(ahead.angle-p.angle),target=this.x+150+clamp(bend*55,-40,40);
-      this.cameraX+=(target-this.cameraX)*.12;this.bank+=(clamp(-bend*.07,-.07,.07)-this.bank)*.1;
-      this.cameraY+=(280+(p.y-440)*.38-this.cameraY)*.1;
+      const frame=MotorCourses.loopFrame(this.course,this.distance);
+      const fit=frame.weight?Math.min(this.baseZoom,h*.82/(frame.bottom-frame.top)):this.baseZoom;
+      this.zoom=this.baseZoom+(fit-this.baseZoom)*frame.weight;
+      const z=this.zoom;
+      this.cameraX+=(target-this.cameraX)*.12;
+      this.bank+=(clamp(-bend*.07,-.07,.07)*(1-frame.weight)-this.bank)*.1;
+      this.followY+=(280+(p.y-440)*.38-this.followY)*.1;
+      this.cameraY=this.followY+(frame.weight?(frame.top+frame.bottom)/2-this.followY:0)*frame.weight;
       ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#a9ddec';ctx.fillRect(0,0,w,h);
       ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.rotate(this.bank);ctx.translate(-this.cameraX,-this.cameraY);
       const extent=Math.hypot(w,h)/z/2+120,left=this.cameraX-extent,right=this.cameraX+extent;
@@ -193,9 +199,6 @@ const CanvasTrack=(()=>{
       const dt=this.last?Math.min(.05,(t-this.last)/1000):0;this.last=t;
       if(!this.done){
         this.boostTime=Math.max(0,this.boostTime-dt);
-        this.skidTime=Math.max(0,this.skidTime-dt);this.revTime=Math.max(0,this.revTime-dt);
-        if(this.skidTime>0)this.scatter((this.x||0)-45,(this.y||0)+40,'dust',5);
-        if(this.revTime>0)this.scatter((this.x||0)-145,(this.y||0)-15,'fire',4);
         const target=this.boostTime>0?760:this.cruiseSpeed;
         this.speed+=(target-this.speed)*Math.min(1,dt*4);this.distance=Math.min(this.course.finish,this.distance+this.speed*dt);
         this.jumpTime=Math.max(0,this.jumpTime-dt);this.rollTime=Math.max(0,this.rollTime-dt);

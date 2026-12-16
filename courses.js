@@ -71,8 +71,23 @@ const MotorCourses=(()=>{
       return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,angle:Math.atan2(b.y-a.y,b.x-a.x),kind:b.kind};
     }
     const finish=samples.find(p=>p.x>=finishX&&p.kind==='ground')?.s||distance;
+    for(const sec of sections)if(sec.kind==='loop'){
+      const ys=sec.points.map(p=>p.y);
+      // Include the road surface and its raised edge in the camera bounds.
+      sec.frameTop=Math.min(...ys)-110;sec.frameBottom=Math.max(...ys)+110;
+    }
     return {sections,samples,length:distance,finish,finishX,at};
   }
-  return {themes,build,racers};
+  function loopFrame(course,distance){
+    let weight=0,top=0,bottom=0;
+    for(const sec of course.sections){
+      if(sec.kind!=='loop')continue;
+      const gap=Math.max(sec.start-distance,distance-sec.end,0);
+      const t=Math.max(0,1-gap/1000),w=t*t*(3-2*t);
+      if(w>weight){weight=w;top=sec.frameTop;bottom=sec.frameBottom}
+    }
+    return {weight,top,bottom};
+  }
+  return {themes,build,racers,loopFrame};
 })();
 if(typeof module!=='undefined')module.exports=MotorCourses;
