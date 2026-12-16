@@ -37,8 +37,10 @@ const Phaser={Scene,Geom:{Point:class{constructor(x,y){this.x=x;this.y=y}}}};
 const carSounds=[];
 const audio={playCar(n){carSounds.push(n)},play(){},layers(){},stop(){},unlock(){},warmWash(){}};
 const ctx=vm.createContext({Phaser,TrackArt:require('../track-art.js'),MotorAudio:audio,MotorCourses:courses,window:win,document:{createElement:canvas},Math,Map,console});
-vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'art.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'garage.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'sprites.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'motor.js'),'utf8')+';globalThis.Motor=Motor',ctx);
 const {Wash,Track}=ctx.Motor.Scenes;
+assert.equal(vm.runInContext('SpriteMeta.length',ctx),16);
+for(let t=4;t<16;t++){assert.ok(vm.runInContext(`GarageVehicles.asset('wash-body-${t}')`,ctx));}
 const pointer=(c,n,id,x,y)=>c.emit(n,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
 const wash=new Wash({type:0,color:0,tool:'sponge',size:1},()=>{});wash.create();
 const wc=wash.sys.game.canvas;
